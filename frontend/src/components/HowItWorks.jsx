@@ -1,0 +1,87 @@
+import { useState } from 'react'
+import { CALCULATION_EXPLANATION } from '../data/tooltips'
+
+function HowItWorks() {
+  const [isExpanded, setIsExpanded] = useState(false)
+
+  return (
+    <div className="collapsible-section">
+      <button
+        className="collapsible-header"
+        onClick={() => setIsExpanded(!isExpanded)}
+      >
+        <span>How the Calculation Works</span>
+        <span className="collapse-icon">{isExpanded ? '−' : '+'}</span>
+      </button>
+
+      {isExpanded && (
+        <div className="collapsible-content">
+          <div className="explanation-section">
+            <h3>Overview</h3>
+            <p>{CALCULATION_EXPLANATION.overview}</p>
+          </div>
+
+          <div className="explanation-section">
+            <h3>Primary Value Drivers</h3>
+            {CALCULATION_EXPLANATION.primary_drivers.map((driver, index) => (
+              <div key={index} className="driver-card">
+                <h4>{driver.name}</h4>
+                <p>{driver.explanation}</p>
+                <div className="formula">
+                  <strong>Formula:</strong> {driver.formula}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="explanation-section">
+            <h3>Secondary Value Drivers</h3>
+            {CALCULATION_EXPLANATION.secondary_drivers.map((driver, index) => (
+              <div key={index} className="driver-card">
+                <h4>{driver.name}</h4>
+                <p>{driver.explanation}</p>
+                <div className="formula">
+                  <strong>Formula:</strong> {driver.formula}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="explanation-section">
+            <h3>Key Assumptions</h3>
+            <table className="assumptions-table">
+              <thead>
+                <tr>
+                  <th>Assumption</th>
+                  <th>Value</th>
+                  <th>Rationale</th>
+                </tr>
+              </thead>
+              <tbody>
+                {CALCULATION_EXPLANATION.key_assumptions.map((assumption, index) => (
+                  <tr key={index}>
+                    <td>{assumption.name}</td>
+                    <td><strong>{assumption.value}</strong></td>
+                    <td>{assumption.rationale}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="explanation-section">
+            <h3>What This Tool Does</h3>
+            <p>{CALCULATION_EXPLANATION.what_this_tool_does}</p>
+          </div>
+
+          <div className="explanation-section">
+            <h3>What Drives Results</h3>
+            <p>{CALCULATION_EXPLANATION.what_drives_results}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default HowItWorks

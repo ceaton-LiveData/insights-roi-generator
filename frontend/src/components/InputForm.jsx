@@ -1,0 +1,188 @@
+import Tooltip from './Tooltip'
+import { TOOLTIPS } from '../data/tooltips'
+
+function InputForm({ inputs, onChange, onCalculate, onAnalyze, loading }) {
+  const handleChange = (field) => (e) => {
+    const value = e.target.type === 'number' ? parseFloat(e.target.value) || 0 : e.target.value
+    onChange(field, value)
+  }
+
+  return (
+    <div className="input-form">
+      <h2 className="section-title">Facility Inputs</h2>
+
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Operating Rooms
+            <Tooltip text={TOOLTIPS.or_count} />
+          </label>
+          <input
+            type="number"
+            value={inputs.or_count}
+            onChange={handleChange('or_count')}
+            min="1"
+          />
+        </div>
+
+        <div className="form-group">
+          <label>
+            OR Days per Year
+            <Tooltip text={TOOLTIPS.or_days_per_year} />
+          </label>
+          <input
+            type="number"
+            value={inputs.or_days_per_year}
+            onChange={handleChange('or_days_per_year')}
+            min="1"
+            max="365"
+          />
+        </div>
+
+        <div className="form-group">
+          <label>
+            Cases per OR per Day
+            <Tooltip text={TOOLTIPS.cases_per_or_per_day} />
+          </label>
+          <input
+            type="number"
+            value={inputs.cases_per_or_per_day}
+            onChange={handleChange('cases_per_or_per_day')}
+            min="0.1"
+            step="0.1"
+          />
+        </div>
+
+        <div className="form-group">
+          <label>
+            OR Cost per Minute ($)
+            <Tooltip text={TOOLTIPS.or_cost_per_minute} />
+          </label>
+          <input
+            type="number"
+            value={inputs.or_cost_per_minute}
+            onChange={handleChange('or_cost_per_minute')}
+            min="1"
+          />
+        </div>
+
+        <div className="form-group">
+          <label>
+            Revenue per Case ($)
+            <Tooltip text={TOOLTIPS.revenue_per_case} />
+          </label>
+          <input
+            type="number"
+            value={inputs.revenue_per_case}
+            onChange={handleChange('revenue_per_case')}
+            min="1"
+          />
+        </div>
+
+        <div className="form-group">
+          <label>
+            Block Utilization (%)
+            <Tooltip text={TOOLTIPS.block_utilization_pct} />
+          </label>
+          <input
+            type="number"
+            value={inputs.block_utilization_pct}
+            onChange={handleChange('block_utilization_pct')}
+            min="0"
+            max="100"
+          />
+        </div>
+
+        <div className="form-group">
+          <label>
+            Prime Time Utilization (%)
+            <Tooltip text={TOOLTIPS.prime_time_utilization_pct} />
+          </label>
+          <input
+            type="number"
+            value={inputs.prime_time_utilization_pct}
+            onChange={handleChange('prime_time_utilization_pct')}
+            min="0"
+            max="100"
+          />
+        </div>
+
+        <div className="form-group">
+          <label>
+            FCOTS (%)
+            <Tooltip text={TOOLTIPS.fcots_pct} />
+          </label>
+          <input
+            type="number"
+            value={inputs.fcots_pct}
+            onChange={handleChange('fcots_pct')}
+            min="0"
+            max="100"
+          />
+        </div>
+
+        <div className="form-group">
+          <label>
+            Median Turnover (min)
+            <Tooltip text={TOOLTIPS.median_turnover_minutes} />
+          </label>
+          <input
+            type="number"
+            value={inputs.median_turnover_minutes}
+            onChange={handleChange('median_turnover_minutes')}
+            min="0"
+          />
+        </div>
+
+        <div className="form-group">
+          <label>
+            Cancellation Rate (%)
+            <Tooltip text={TOOLTIPS.cancellation_rate_pct} />
+          </label>
+          <input
+            type="number"
+            value={inputs.cancellation_rate_pct}
+            onChange={handleChange('cancellation_rate_pct')}
+            min="0"
+            max="100"
+          />
+        </div>
+
+        <div className="form-group">
+          <label>
+            Scheduling Accuracy (%)
+            <Tooltip text={TOOLTIPS.scheduling_accuracy_pct} />
+          </label>
+          <input
+            type="number"
+            value={inputs.scheduling_accuracy_pct}
+            onChange={handleChange('scheduling_accuracy_pct')}
+            min="0"
+            max="100"
+          />
+        </div>
+      </div>
+
+      <div className="button-group">
+        <button
+          className="btn btn-primary"
+          onClick={onCalculate}
+          disabled={loading}
+        >
+          {loading && <span className="loading"></span>}
+          Calculate ROI
+        </button>
+        <button
+          className="btn btn-secondary"
+          onClick={onAnalyze}
+          disabled={loading}
+        >
+          {loading && <span className="loading"></span>}
+          Full Analysis (AI)
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export default InputForm

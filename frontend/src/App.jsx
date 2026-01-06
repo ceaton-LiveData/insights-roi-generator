@@ -1,0 +1,141 @@
+import { useState } from 'react'
+import InputForm from './components/InputForm'
+import ResultsDisplay from './components/ResultsDisplay'
+import AnalysisDisplay from './components/AnalysisDisplay'
+import HowItWorks from './components/HowItWorks'
+import BenchmarkSources from './components/BenchmarkSources'
+
+const DEFAULT_INPUTS = {
+  or_count: 10,
+  or_days_per_year: 250,
+  cases_per_or_per_day: 4.0,
+  or_cost_per_minute: 50,
+  revenue_per_case: 2500,
+  block_utilization_pct: 55,
+  prime_time_utilization_pct: 65,
+  fcots_pct: 70,
+  median_turnover_minutes: 35,
+  cancellation_rate_pct: 8,
+  scheduling_accuracy_pct: 78,
+  use_contribution_margin: false,
+  contribution_margin_pct: null,
+}
+
+function App() {
+  const [inputs, setInputs] = useState(DEFAULT_INPUTS)
+  const [results, setResults] = useState(null)
+  const [analysis, setAnalysis] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
+
+  const handleInputChange = (field, value) => {
+    setInputs(prev => ({ ...prev, [field]: value }))
+  }
+
+  const handleCalculate = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const response = await fetch('/calculate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(inputs),
+      })
+      if (!response.ok) {
+        const err = await response.json()
+        throw new Error(err.detail || 'Calculation failed')
+      }
+      const data = await response.json()
+      setResults(data)
+      setAnalysis(null)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleAnalyze = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const response = await fetch('/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(inputs),
+      })
+      if (!response.ok) {
+        const err = await response.json()
+        throw new Error(err.detail || 'Analysis failed')
+      }
+      const data = await response.json()
+      setResults({
+        scenarios: data.scenarios,
+        inputs_used: data.inputs_used,
+        benchmarks_used: data.benchmarks_used,
+      })
+      setAnalysis({
+        analysis: data.analysis,
+        recommended_scenario: data.recommended_scenario,
+        narrative: data.narrative,
+        talking_points: data.talking_points,
+        objection_responses: data.objection_responses,
+        token_usage: data.token_usage,
+      })
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="app">
+      <header className="app-header">
+        <h1>LiveData Insights ROI Calculator</h1>
+        <p className="subtitle">Calculate the financial impact of OR efficiency improvements</p>
+      </header>
+
+      <main className="app-main">
+        <section className="input-section">
+          <InputForm
+            inputs={inputs}
+            onChange={handleInputChange}
+            onCalculate={handleCalculate}
+            onAnalyze={handleAnalyze}
+            loading={loading}
+          />
+        </section>
+
+        {error && (
+          <div className="error-message">
+            <strong>Error:</strong> {error}
+          </div>
+        )}
+
+        {results && (
+          <section className="results-section">
+            <ResultsDisplay results={results} recommendedScenario={analysis?.recommended_scenario} />
+          </section>
+        )}
+
+        {analysis && (
+          <section className="analysis-section">
+            <AnalysisDisplay analysis={analysis} />
+          </section>
+        )}
+
+        <section className="info-section">
+          <HowItWorks />
+          <BenchmarkSources />
+        </section>
+      </main>
+
+      <footer className="app-footer">
+        <p>LiveData Insights - $7,500/OR/year</p>
+      </footer>
+    </div>
+  )
+}
+
+export default App

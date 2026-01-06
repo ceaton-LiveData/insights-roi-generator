@@ -1,0 +1,143 @@
+"""
+Pydantic models for ROI calculator input/output validation.
+"""
+
+import warnings
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+
+# --- Input Model ---
+
+class ROIInput(BaseModel):
+    """Input parameters for ROI calculation."""
+
+    # Facility inputs
+    or_count: int = Field(..., gt=0, description="Number of operating rooms")
+    or_days_per_year: int = Field(default=250, gt=0, le=365)
+    prime_time_minutes_per_or_per_day: int = Field(default=480, gt=0, le=1440)
+    avg_case_total_minutes: int = Field(default=100, gt=0)
+    cases_per_or_per_day: float = Field(default=4.0, gt=0)
+
+    # Financial inputs
+    or_cost_per_minute: float = Field(..., gt=0, description="OR cost per minute ($)")
+    revenue_per_case: float = Field(..., gt=0, description="Revenue per surgical case ($)")
+    overtime_capture_rate: float = Field(default=0.30, ge=0, le=1.0)
+    capacity_to_cases_conversion: float = Field(default=0.60, ge=0, le=1.0)
+    use_contribution_margin: bool = Field(default=False)
+    contribution_margin_pct: float | None = Field(default=None, ge=0, le=100)
+
+    # Baseline metrics (all required, percentages as 0-100)
+    block_utilization_pct: float = Field(..., ge=0, le=100, description="Current block utilization %")
+    prime_time_utilization_pct: float = Field(..., ge=0, le=100, description="Current prime time utilization %")
+    fcots_pct: float = Field(..., ge=0, le=100, description="First Case On-Time Start %")
+    median_turnover_minutes: float = Field(..., ge=0, description="Median turnover time in minutes")
+    cancellation_rate_pct: float = Field(..., ge=0, le=100, description="Same-day cancellation rate %")
+    scheduling_accuracy_pct: float = Field(..., ge=0, le=100, description="Scheduling accuracy %")
+
+    @field_validator("or_cost_per_minute")
+    @classmethod
+    def warn_or_cost_outside_benchmark(cls, v: float) -> float:
+        if v < 36 or v > 62:
+            warnings.warn(
+                f"or_cost_per_minute={v} is outside typical range ($36-62, JAMA Surgery 2018). "
+                "Verify this value is correct for your facility.",
+                UserWarning
+            )
+        return v
+
+    @field_validator("revenue_per_case")
+    @classmethod
+    def warn_revenue_outside_benchmark(cls, v: float) -> float:
+        if v < 2000 or v > 5000:
+            warnings.warn(
+                f"revenue_per_case={v} is outside typical range ($2,000-5,000, HST Pathways 2024). "
+                "Verify this value is correct for your facility.",
+                UserWarning
+            )
+        return v
+
+    @model_validator(mode="after")
+    def validate_contribution_margin(self):
+        if self.use_contribution_margin and self.contribution_margin_pct is None:
+            raise ValueError(
+                "contribution_margin_pct is required when use_contribution_margin is True"
+            )
+        return self
+
+
+# --- Output Models ---
+
+class ScenarioBreakdown(BaseModel):
+    """Breakdown of benefit sources for a scenario."""
+    unlocked_capacity_revenue: float = Field(..., description="Revenue from cases added via unlocked capacity ($)")
+    cancellation_protection: float = Field(..., description="Protected revenue from reduced cancellations ($)")
+    overtime_savings: float = Field(..., description="Savings from reduced overtime ($)")
+
+
+class ScenarioDetail(BaseModel):
+    """Detailed metrics for a scenario."""
+    hours_unlocked: float = Field(..., description="Hours of capacity unlocked per year")
+    cases_added: int = Field(..., description="Number of additional cases per year")
+    cancellations_avoided: int = Field(..., description="Number of cancellations avoided per year")
+
+
+class MetricsSnapshot(BaseModel):
+    """Metrics values at a point in time."""
+    block_utilization_pct: float
+    prime_time_utilization_pct: float
+    fcots_pct: float
+    median_turnover_minutes: float
+    cancellation_rate_pct: float
+
+
+class ScenarioResult(BaseModel):
+    """Results for a single scenario (conservative/realistic/optimistic)."""
+    annual_benefit: float = Field(..., description="Total annual benefit ($)")
+    annual_cost: float = Field(..., description="Annual LiveData Insights cost ($)")
+    net_benefit: float = Field(..., description="Annual benefit minus cost ($)")
+    roi_percent: float = Field(..., description="Return on investment %")
+    payback_months: float = Field(..., description="Months to recoup investment")
+    timeline_months: int = Field(..., description="Expected months to achieve results")
+    scenario_description: str = Field(..., description="Description of scenario assumptions")
+    breakdown: ScenarioBreakdown
+    detail: ScenarioDetail
+    metrics_before: MetricsSnapshot
+    metrics_after: MetricsSnapshot
+
+
+class CalculateResponse(BaseModel):
+    """Response from /calculate endpoint."""
+    scenarios: dict[Literal["conservative", "realistic", "optimistic"], ScenarioResult]
+    inputs_used: dict = Field(..., description="Echo of key input values")
+    benchmarks_used: dict = Field(..., description="Benchmark values applied")
+
+
+class AgentTokenUsage(BaseModel):
+    """Token usage for a single agent."""
+    input_tokens: int
+    output_tokens: int
+
+
+class TokenUsage(BaseModel):
+    """Token usage summary for /analyze endpoint."""
+    total_input: int
+    total_output: int
+    cost_usd: float
+    by_agent: dict[str, AgentTokenUsage]
+
+
+class AnalysisResult(BaseModel):
+    """Analysis output from analyst agent."""
+    input_quality: Literal["good", "warning", "poor"]
+    flags: list[str] = Field(default_factory=list)
+    recommended_scenario: Literal["conservative", "realistic", "optimistic"]
+
+
+class AnalyzeResponse(BaseModel):
+    """Response from /analyze endpoint."""
+    analysis: AnalysisResult
+    narrative: str = Field(..., description="Customer-facing summary")
+    talking_points: list[str] = Field(..., description="Sales talking points")
+    token_usage: TokenUsage
