@@ -5,6 +5,8 @@ import AnalysisDisplay from './components/AnalysisDisplay'
 import HowItWorks from './components/HowItWorks'
 import BenchmarkSources from './components/BenchmarkSources'
 
+const API_URL = import.meta.env.VITE_API_URL || ''
+
 const DEFAULT_INPUTS = {
   or_count: 10,
   or_days_per_year: 250,
@@ -36,7 +38,7 @@ function App() {
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch('/calculate', {
+      const response = await fetch(`${API_URL}/calculate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(inputs),
@@ -59,7 +61,7 @@ function App() {
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch('/analyze', {
+      const response = await fetch(`${API_URL}/analyze`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(inputs),

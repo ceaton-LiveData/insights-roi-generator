@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from agents.analyst import AnalystAgent
 from agents.advisor import AdvisorAgent
@@ -12,6 +13,19 @@ app = FastAPI(
     title="Insights ROI Generator",
     description="Calculate ROI for LiveData Insights product",
     version="0.1.0",
+)
+
+# CORS middleware for frontend access
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "https://*.vercel.app",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
