@@ -80,8 +80,8 @@ export const CALCULATION_EXPLANATION = {
     },
     {
       name: "Cancellation Protection",
-      explanation: "Retrospective analytics reveal cancellation patterns (causes, timing, services). This enables process improvements that prevent cancellations before they happen.",
-      formula: "Scheduled Cases × Cancellation Rate Reduction × Revenue per Case"
+      explanation: "Retrospective analytics reveal cancellation patterns (causes, timing, services). This enables process improvements that prevent cancellations before they happen. We reduce BY a percentage of your current rate (e.g., 25% reduction of an 8% rate = 6%), with a 2% floor representing best-in-class performance.",
+      formula: "Annual Cases × (Current Rate - max(2%, Current Rate × (1 - Reduction%))) × Revenue per Case"
     }
   ],
 
