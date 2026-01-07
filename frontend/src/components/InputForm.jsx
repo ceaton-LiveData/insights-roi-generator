@@ -150,6 +150,65 @@ function InputForm({ inputs, onChange, onCalculate, onAnalyze, loading }) {
 
       </div>
 
+      <h2 className="section-title">Reporting & Contract</h2>
+
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Reporting Hours/Week
+            <Tooltip text={TOOLTIPS.reporting_hours_per_week} />
+          </label>
+          <input
+            type="number"
+            value={inputs.reporting_hours_per_week}
+            onChange={handleChange('reporting_hours_per_week')}
+            min="0"
+            max="80"
+          />
+        </div>
+
+        <div className="form-group">
+          <label>
+            Reporting Hourly Cost ($)
+            <Tooltip text={TOOLTIPS.reporting_hourly_cost} />
+          </label>
+          <input
+            type="number"
+            value={inputs.reporting_hourly_cost}
+            onChange={handleChange('reporting_hourly_cost')}
+            min="0"
+          />
+        </div>
+
+        <div className="form-group">
+          <label>
+            Contract Length (years)
+            <Tooltip text={TOOLTIPS.contract_length_years} />
+          </label>
+          <input
+            type="number"
+            value={inputs.contract_length_years}
+            onChange={handleChange('contract_length_years')}
+            min="1"
+            max="10"
+          />
+        </div>
+
+        <div className="form-group">
+          <label>
+            Benefit Retention (%)
+            <Tooltip text={TOOLTIPS.benefit_retention_pct} />
+          </label>
+          <input
+            type="number"
+            value={inputs.benefit_retention_pct}
+            onChange={handleChange('benefit_retention_pct')}
+            min="0"
+            max="100"
+          />
+        </div>
+      </div>
+
       <div className="button-group">
         <button
           className="btn btn-primary"

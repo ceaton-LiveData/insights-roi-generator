@@ -12,7 +12,7 @@ TOOL_DEFINITIONS = [
             "properties": {
                 "modifications": {
                     "type": "object",
-                    "description": "Key-value pairs of inputs to modify. Valid keys: or_count, or_days_per_year, annual_cases, or_cost_per_minute, revenue_per_case, block_utilization_pct, prime_time_utilization_pct, fcots_pct, median_turnover_minutes, cancellation_rate_pct, use_contribution_margin, contribution_margin_pct",
+                    "description": "Key-value pairs of inputs to modify. Valid keys: or_count, or_days_per_year, annual_cases, or_cost_per_minute, revenue_per_case, block_utilization_pct, prime_time_utilization_pct, fcots_pct, median_turnover_minutes, cancellation_rate_pct, use_contribution_margin, contribution_margin_pct, reporting_hours_per_week, reporting_hourly_cost, contract_length_years, benefit_retention_pct",
                     "additionalProperties": True
                 }
             },
@@ -80,10 +80,14 @@ TOOL_DEFINITIONS = [
                     "enum": [
                         "released_block_fill_rate",
                         "overtime_capture_rate",
+                        "reporting_capture_rate",
+                        "benefit_retention",
                         "block_utilization_impact",
                         "cancellation_impact",
                         "fcots_impact",
                         "turnover_impact",
+                        "reporting_savings",
+                        "lifetime_value",
                         "scenario_differences"
                     ],
                     "description": "The assumption to explain"

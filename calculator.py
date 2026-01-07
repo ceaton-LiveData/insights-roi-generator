@@ -115,14 +115,48 @@ def _calculate_single_scenario(
         * assumptions["overtime_capture_rate"]
     )
 
+    # ===== REPORTING COST SAVINGS =====
+    # Insights automates manual reporting, saving staff time
+    # Assume 50% capture rate (Insights won't eliminate ALL manual work)
+    REPORTING_CAPTURE_RATE = 0.50
+    weeks_per_year = 52
+    annual_reporting_hours = inputs.reporting_hours_per_week * weeks_per_year
+    reporting_cost_savings = (
+        annual_reporting_hours
+        * inputs.reporting_hourly_cost
+        * REPORTING_CAPTURE_RATE
+    )
+
     # ===== TOTAL BENEFIT =====
-    annual_benefit = unlocked_capacity_revenue + cancellation_protection + overtime_savings
+    annual_benefit = (
+        unlocked_capacity_revenue
+        + cancellation_protection
+        + overtime_savings
+        + reporting_cost_savings
+    )
 
     # ===== ROI METRICS =====
     annual_cost = inputs.or_count * BENCHMARKS["insights_cost_per_or_per_year"]
     net_benefit = annual_benefit - annual_cost
     roi_percent = (net_benefit / annual_cost) * 100 if annual_cost > 0 else 0
     payback_months = (annual_cost / (annual_benefit / 12)) if annual_benefit > 0 else 999
+
+    # ===== LIFETIME VALUE =====
+    # Year 1: Full annual benefit
+    # Years 2+: Benefit * retention rate (some regression expected)
+    contract_years = inputs.contract_length_years
+    retention_rate = inputs.benefit_retention_pct / 100
+
+    if contract_years == 1:
+        lifetime_benefit = annual_benefit
+    else:
+        # Year 1 full benefit + Years 2+ at retention rate
+        years_after_first = contract_years - 1
+        lifetime_benefit = annual_benefit + (annual_benefit * retention_rate * years_after_first)
+
+    lifetime_cost = annual_cost * contract_years
+    lifetime_net_benefit = lifetime_benefit - lifetime_cost
+    lifetime_roi_percent = (lifetime_net_benefit / lifetime_cost) * 100 if lifetime_cost > 0 else 0
 
     # ===== METRICS BEFORE/AFTER =====
     metrics_before = MetricsSnapshot(
@@ -153,6 +187,7 @@ def _calculate_single_scenario(
             unlocked_capacity_revenue=round(unlocked_capacity_revenue, 2),
             cancellation_protection=round(cancellation_protection, 2),
             overtime_savings=round(overtime_savings, 2),
+            reporting_cost_savings=round(reporting_cost_savings, 2),
         ),
         detail=ScenarioDetail(
             hours_unlocked=round(hours_unlocked, 1),
@@ -161,6 +196,11 @@ def _calculate_single_scenario(
         ),
         metrics_before=metrics_before,
         metrics_after=metrics_after,
+        # Lifetime value fields
+        lifetime_benefit=round(lifetime_benefit, 2),
+        lifetime_cost=round(lifetime_cost, 2),
+        lifetime_net_benefit=round(lifetime_net_benefit, 2),
+        lifetime_roi_percent=round(lifetime_roi_percent, 1),
     )
 
 
@@ -178,6 +218,10 @@ def _build_inputs_used(inputs: ROIInput) -> dict:
         "median_turnover_minutes": inputs.median_turnover_minutes,
         "use_contribution_margin": inputs.use_contribution_margin,
         "contribution_margin_pct": inputs.contribution_margin_pct,
+        "reporting_hours_per_week": inputs.reporting_hours_per_week,
+        "reporting_hourly_cost": inputs.reporting_hourly_cost,
+        "contract_length_years": inputs.contract_length_years,
+        "benefit_retention_pct": inputs.benefit_retention_pct,
     }
 
 

@@ -44,6 +44,7 @@ body {
 }
 
 .input-section,
+.graph-section,
 .results-section,
 .analysis-section {
   background: white;
@@ -51,6 +52,45 @@ body {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   padding: 1.5rem;
   margin-bottom: 1.5rem;
+}
+
+.graph-section {
+  padding: 0;
+}
+
+/* ROI Graph Styles */
+.roi-graph-section {
+  margin-bottom: 0;
+}
+
+.graph-container {
+  padding: 1rem 0;
+}
+
+.graph-note {
+  font-size: 0.8rem;
+  color: #718096;
+  text-align: center;
+  padding: 0 1rem;
+}
+
+.graph-tooltip {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.75rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.graph-tooltip .tooltip-label {
+  font-weight: 600;
+  color: #2d3748;
+  margin-bottom: 0.5rem;
+}
+
+.graph-tooltip p {
+  margin: 0.25rem 0;
+  font-size: 0.875rem;
 }
 
 .error-message {
@@ -201,6 +241,19 @@ body {
 
 .metric-value.positive {
   color: #38a169;
+}
+
+/* Dashboard callouts */
+.breakdown-item {
+  margin-bottom: 0.5rem;
+}
+
+.dashboard-callout {
+  font-size: 0.7rem;
+  color: #718096;
+  font-style: italic;
+  padding-left: 0.5rem;
+  margin-top: -0.25rem;
 }
 
 /* Analysis Styles */

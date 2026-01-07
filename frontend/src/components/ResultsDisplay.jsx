@@ -1,7 +1,7 @@
 import Tooltip from './Tooltip'
 import { TOOLTIPS } from '../data/tooltips'
 
-function ResultsDisplay({ results, recommendedScenario }) {
+function ResultsDisplay({ results, recommendedScenario, contractYears }) {
   if (!results || !results.scenarios) {
     return null
   }
@@ -99,33 +99,107 @@ function ResultsDisplay({ results, recommendedScenario }) {
                 Value Breakdown
               </h4>
 
+              <div className="breakdown-item">
+                <div className="metric-row">
+                  <span className="metric-label">
+                    Unlocked Capacity
+                    <Tooltip text={TOOLTIPS.unlocked_capacity_revenue} />
+                  </span>
+                  <span className="metric-value">
+                    {formatCurrency(scenario.breakdown.unlocked_capacity_revenue)}
+                  </span>
+                </div>
+                <div className="dashboard-callout">
+                  Driven by: Block Utilization Dashboard, Surgeon Scorecards
+                </div>
+              </div>
+
+              <div className="breakdown-item">
+                <div className="metric-row">
+                  <span className="metric-label">
+                    Cancel Protection
+                    <Tooltip text={TOOLTIPS.cancellation_protection} />
+                  </span>
+                  <span className="metric-value">
+                    {formatCurrency(scenario.breakdown.cancellation_protection)}
+                  </span>
+                </div>
+                <div className="dashboard-callout">
+                  Driven by: Cancellation Root Cause Analysis, Pattern Detection
+                </div>
+              </div>
+
+              <div className="breakdown-item">
+                <div className="metric-row">
+                  <span className="metric-label">
+                    Overtime Savings
+                    <Tooltip text={TOOLTIPS.overtime_savings} />
+                  </span>
+                  <span className="metric-value">
+                    {formatCurrency(scenario.breakdown.overtime_savings)}
+                  </span>
+                </div>
+                <div className="dashboard-callout">
+                  Driven by: First Case Dashboard, Turnover Tracking
+                </div>
+              </div>
+
+              <div className="breakdown-item">
+                <div className="metric-row">
+                  <span className="metric-label">
+                    Reporting Savings
+                    <Tooltip text={TOOLTIPS.reporting_cost_savings} />
+                  </span>
+                  <span className="metric-value">
+                    {formatCurrency(scenario.breakdown.reporting_cost_savings || 0)}
+                  </span>
+                </div>
+                <div className="dashboard-callout">
+                  Driven by: Automated Reports, Custom Dashboards
+                </div>
+              </div>
+
+              <h4 style={{ marginTop: '1rem', marginBottom: '0.5rem', fontSize: '0.9rem' }}>
+                {contractYears}-Year Contract Value
+              </h4>
+
               <div className="metric-row">
                 <span className="metric-label">
-                  Unlocked Capacity
-                  <Tooltip text={TOOLTIPS.unlocked_capacity_revenue} />
+                  Lifetime Benefit
+                  <Tooltip text={TOOLTIPS.lifetime_benefit} />
                 </span>
-                <span className="metric-value">
-                  {formatCurrency(scenario.breakdown.unlocked_capacity_revenue)}
+                <span className="metric-value positive">
+                  {formatCurrency(scenario.lifetime_benefit || 0)}
                 </span>
               </div>
 
               <div className="metric-row">
                 <span className="metric-label">
-                  Cancel Protection
-                  <Tooltip text={TOOLTIPS.cancellation_protection} />
+                  Lifetime Cost
+                  <Tooltip text={TOOLTIPS.lifetime_cost} />
                 </span>
                 <span className="metric-value">
-                  {formatCurrency(scenario.breakdown.cancellation_protection)}
+                  {formatCurrency(scenario.lifetime_cost || 0)}
                 </span>
               </div>
 
               <div className="metric-row">
                 <span className="metric-label">
-                  Overtime Savings
-                  <Tooltip text={TOOLTIPS.overtime_savings} />
+                  Lifetime Net Benefit
+                  <Tooltip text={TOOLTIPS.lifetime_net_benefit} />
                 </span>
-                <span className="metric-value">
-                  {formatCurrency(scenario.breakdown.overtime_savings)}
+                <span className="metric-value positive">
+                  {formatCurrency(scenario.lifetime_net_benefit || 0)}
+                </span>
+              </div>
+
+              <div className="metric-row">
+                <span className="metric-label">
+                  Lifetime ROI
+                  <Tooltip text={TOOLTIPS.lifetime_roi_percent} />
+                </span>
+                <span className="metric-value positive">
+                  {formatPercent(scenario.lifetime_roi_percent || 0)}
                 </span>
               </div>
 

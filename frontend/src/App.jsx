@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import InputForm from './components/InputForm'
+import ROIGraph from './components/ROIGraph'
 import ResultsDisplay from './components/ResultsDisplay'
 import AnalysisDisplay from './components/AnalysisDisplay'
 import HowItWorks from './components/HowItWorks'
@@ -21,6 +22,12 @@ const DEFAULT_INPUTS = {
   cancellation_rate_pct: 8,
   use_contribution_margin: false,
   contribution_margin_pct: null,
+  // FTE/Reporting savings
+  reporting_hours_per_week: 5,
+  reporting_hourly_cost: 45,
+  // Contract and projections
+  contract_length_years: 3,
+  benefit_retention_pct: 80,
 }
 
 function App() {
@@ -117,9 +124,23 @@ function App() {
         )}
 
         {results && (
-          <section className="results-section">
-            <ResultsDisplay results={results} recommendedScenario={analysis?.recommended_scenario} />
-          </section>
+          <>
+            <section className="graph-section">
+              <ROIGraph
+                results={results}
+                contractYears={inputs.contract_length_years}
+                benefitRetentionPct={inputs.benefit_retention_pct}
+              />
+            </section>
+
+            <section className="results-section">
+              <ResultsDisplay
+                results={results}
+                recommendedScenario={analysis?.recommended_scenario}
+                contractYears={inputs.contract_length_years}
+              />
+            </section>
+          </>
         )}
 
         {analysis && (

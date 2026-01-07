@@ -35,6 +35,14 @@ class ROIInput(BaseModel):
     median_turnover_minutes: float = Field(..., ge=0, description="Median turnover time in minutes")
     cancellation_rate_pct: float = Field(..., ge=0, le=100, description="Same-day cancellation rate %")
 
+    # FTE/Reporting cost savings inputs
+    reporting_hours_per_week: float = Field(default=5, ge=0, le=80, description="Hours per week spent on manual OR reporting")
+    reporting_hourly_cost: float = Field(default=45, ge=0, description="Hourly cost of reporting staff ($)")
+
+    # Contract and projection inputs
+    contract_length_years: int = Field(default=3, ge=1, le=10, description="Contract length in years")
+    benefit_retention_pct: float = Field(default=80, ge=0, le=100, description="Percentage of Year 1 benefits retained in subsequent years")
+
     @field_validator("or_cost_per_minute")
     @classmethod
     def warn_or_cost_outside_benchmark(cls, v: float) -> float:
@@ -73,6 +81,7 @@ class ScenarioBreakdown(BaseModel):
     unlocked_capacity_revenue: float = Field(..., description="Revenue from cases added via unlocked capacity ($)")
     cancellation_protection: float = Field(..., description="Protected revenue from reduced cancellations ($)")
     overtime_savings: float = Field(..., description="Savings from reduced overtime ($)")
+    reporting_cost_savings: float = Field(default=0, description="Savings from reduced manual reporting ($)")
 
 
 class ScenarioDetail(BaseModel):
@@ -104,6 +113,11 @@ class ScenarioResult(BaseModel):
     detail: ScenarioDetail
     metrics_before: MetricsSnapshot
     metrics_after: MetricsSnapshot
+    # Lifetime value fields
+    lifetime_benefit: float = Field(default=0, description="Total benefit over contract length ($)")
+    lifetime_cost: float = Field(default=0, description="Total cost over contract length ($)")
+    lifetime_net_benefit: float = Field(default=0, description="Net benefit over contract length ($)")
+    lifetime_roi_percent: float = Field(default=0, description="ROI over contract length %")
 
 
 class CalculateResponse(BaseModel):

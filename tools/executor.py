@@ -266,6 +266,29 @@ def _explain_assumption(tool_input: dict) -> dict:
             "explanation": "Turnover reduction also contributes primarily to overtime savings. While faster turnovers theoretically allow more cases, the effect is modest because case scheduling is usually based on historical patterns, not optimized real-time.",
             "impact_type": "Secondary - overtime savings only"
         },
+        "reporting_capture_rate": {
+            "assumption": "Reporting Capture Rate",
+            "value": "50%",
+            "explanation": "Insights automates data collection and report generation, but won't eliminate all manual reporting work. We conservatively assume 50% of manual reporting hours are saved. Some ad-hoc requests and custom analyses will still require staff time.",
+            "why_conservative": "We don't assume 100% reporting automation - some manual work always remains."
+        },
+        "benefit_retention": {
+            "assumption": "Benefit Retention (Years 2+)",
+            "value": "80%",
+            "explanation": "After the initial improvement year, we assume 80% of benefits persist in subsequent years. Some natural regression is expected as attention shifts, but data-driven governance helps sustain most gains. The default 80% is adjustable in the inputs.",
+            "why_conservative": "We don't assume improvements compound year-over-year; instead, some regression is built in."
+        },
+        "reporting_savings": {
+            "assumption": "Reporting Cost Savings",
+            "explanation": "Many hospitals have staff (or hire consultants at $150-250/hr) to build OR reports manually. Insights automates this work. The calculation is: Weekly Reporting Hours × 52 weeks × Hourly Cost × 50% capture rate. This is an often-overlooked value driver.",
+            "typical_hours": "5-20 hours/week for manual OR reporting is common",
+            "typical_cost": "$35-55/hr for internal staff, $150-250/hr for consultants"
+        },
+        "lifetime_value": {
+            "assumption": "Lifetime Contract Value",
+            "explanation": "We calculate total value over the contract term (default 3 years). Year 1 gets full improvement benefits. Years 2+ retain 80% of Year 1 benefits (adjustable). This reflects that some regression is natural but data-driven governance sustains most gains.",
+            "formula": "Lifetime = Year1 + (Year1 × retention_rate × remaining_years)"
+        },
         "scenario_differences": {
             "assumption": "Scenario Differences",
             "conservative": SCENARIOS["conservative"],

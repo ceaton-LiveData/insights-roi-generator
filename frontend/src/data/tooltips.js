@@ -11,6 +11,12 @@ export const TOOLTIPS = {
   or_days_per_year: "Number of days per year your ORs are operational. Typically 250-260 for weekday-only operations.",
   annual_cases: "Total number of surgical cases performed per year across all ORs. Available from your Insights Snapshot report.",
 
+  // Reporting & Contract inputs
+  reporting_hours_per_week: "Hours per week your team spends on manual OR reporting and analytics. Insights automates much of this work. Range: 5-20 hours typical.",
+  reporting_hourly_cost: "Fully-loaded hourly cost of staff time spent on reporting. Internal staff: $35-55/hr. External consultants: $150-250/hr. Source: BLS Healthcare Data Analyst wages.",
+  contract_length_years: "Length of the Insights contract in years. Used to calculate lifetime value of the investment.",
+  benefit_retention_pct: "Percentage of Year 1 benefits maintained in subsequent years. Accounts for some natural regression while data-driven governance helps sustain improvements. Default: 80%.",
+
   // Results tooltips
   timeline_months: "Expected time to achieve full results. Retrospective analytics enables governance conversations which drive behavior change over months, not days.",
   payback_months: "Time for cumulative benefits to exceed the annual cost. Calculated as: Annual Cost ÷ (Annual Benefit ÷ 12).",
@@ -22,7 +28,14 @@ export const TOOLTIPS = {
   // Breakdown tooltips
   unlocked_capacity_revenue: "Revenue from additional cases made possible by improved block utilization. Only counts whole cases that fit in unlocked time. Assumes only 15% of unlocked time actually gets filled due to scheduling friction.",
   cancellation_protection: "Revenue protected by reducing cancellations. Based on cases that would have cancelled but now proceed due to pattern visibility and process improvements.",
-  overtime_savings: "Cost savings from reduced overtime. Based on finishing closer to scheduled end times. Assumes only 15% of time saved translates to actual overtime reduction."
+  overtime_savings: "Cost savings from reduced overtime. Based on finishing closer to scheduled end times. Assumes only 15% of time saved translates to actual overtime reduction.",
+  reporting_cost_savings: "Cost savings from automated reporting. Insights replaces manual report building and data analysis. Assumes 50% of reporting time is captured (some manual work remains).",
+
+  // Lifetime value tooltips
+  lifetime_benefit: "Total projected benefit over the full contract term. Year 1 at full value, subsequent years at the benefit retention rate.",
+  lifetime_cost: "Total Insights cost over the contract term (Annual Cost × Contract Years).",
+  lifetime_net_benefit: "Lifetime Benefit minus Lifetime Cost.",
+  lifetime_roi_percent: "Return on Investment over the full contract term: (Lifetime Net Benefit ÷ Lifetime Cost) × 100."
 };
 
 export const BENCHMARK_SOURCES = {
@@ -90,12 +103,19 @@ export const CALCULATION_EXPLANATION = {
       name: "Overtime Savings",
       explanation: "Modest improvements in FCOTS and turnover help the day finish closer to on-time. We conservatively assume only 15% of time saved translates to actual overtime cost reduction.",
       formula: "(FCOTS Minutes Saved + Turnover Minutes Saved) × OR Cost/Min × 15%"
+    },
+    {
+      name: "Reporting Cost Savings",
+      explanation: "Insights automates data collection and report generation, reducing the time staff spend on manual reporting. We assume 50% of reporting hours are captured (some manual work will always remain).",
+      formula: "Weekly Reporting Hours × 52 weeks × Hourly Cost × 50%"
     }
   ],
 
   key_assumptions: [
     { name: "Released Block Fill Rate", value: "15%", rationale: "Conservative estimate accounting for scheduling friction, demand variability, and slot constraints" },
     { name: "Overtime Capture Rate", value: "15%", rationale: "Only a fraction of time savings actually reduces paid overtime" },
+    { name: "Reporting Capture Rate", value: "50%", rationale: "Insights automates much but not all manual reporting work" },
+    { name: "Benefit Retention (Years 2+)", value: "80%", rationale: "Some regression expected, but data-driven governance sustains most gains" },
     { name: "Average Case Duration", value: "1.5 hours", rationale: "Blended average across surgical specialties" },
     { name: "Prime Time Hours", value: "8 hours/OR/day", rationale: "Standard staffed hours" }
   ],
