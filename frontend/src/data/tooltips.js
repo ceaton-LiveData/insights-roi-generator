@@ -35,7 +35,14 @@ export const TOOLTIPS = {
   lifetime_benefit: "Total projected benefit over the full contract term. Year 1 at full value, subsequent years at the benefit retention rate.",
   lifetime_cost: "Total Insights cost over the contract term (Annual Cost × Contract Years).",
   lifetime_net_benefit: "Lifetime Benefit minus Lifetime Cost.",
-  lifetime_roi_percent: "Return on Investment over the full contract term: (Lifetime Net Benefit ÷ Lifetime Cost) × 100."
+  lifetime_roi_percent: "Return on Investment over the full contract term: (Lifetime Net Benefit ÷ Lifetime Cost) × 100.",
+
+  // Scenario assumption tooltips
+  scenario_assumptions: "The improvement assumptions used for this scenario. Shows both the base assumption and the actual value applied after any scaling or caps based on your current metrics.",
+  block_util_improvement: "Expected improvement in block utilization (percentage points). Conservative: 2pp, Realistic: 4pp, Optimistic: 6pp. May be reduced if your current utilization is already high.",
+  cancel_rate_reduction: "Expected reduction in cancellation rate as a percentage of your current rate. Conservative: 15%, Realistic: 25%, Optimistic: 35%. May be scaled if your rate is very low or very high.",
+  fcots_improvement: "Expected improvement in First Case On-Time Starts (percentage points). Conservative: 1pp, Realistic: 2pp, Optimistic: 4pp. May be reduced if you're already near the 90% target.",
+  turnover_reduction: "Expected reduction in median turnover time (minutes). Conservative: 1min, Realistic: 2min, Optimistic: 3min. May be reduced if you're already near the 25min benchmark."
 };
 
 export const BENCHMARK_SOURCES = {

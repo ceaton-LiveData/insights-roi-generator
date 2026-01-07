@@ -17,44 +17,72 @@ function ROIGraph({ results, contractYears, benefitRetentionPct }) {
   if (!results?.scenarios) return null
 
   const { conservative, realistic, optimistic } = results.scenarios
+  const retentionRate = benefitRetentionPct / 100
+
+  // Helper to calculate cumulative net benefit at any point in time (in months)
+  const getCumulativeNetAtMonths = (scenario, months) => {
+    const years = months / 12
+    if (years <= 0) return 0
+
+    // Year 1: linear accumulation
+    if (years <= 1) {
+      const benefit = scenario.annual_benefit * years
+      const cost = scenario.annual_cost * years
+      return benefit - cost
+    }
+
+    // After Year 1: Year 1 full + subsequent years at retention rate
+    const year1Net = scenario.annual_benefit - scenario.annual_cost
+    const additionalYears = years - 1
+    const additionalBenefit = scenario.annual_benefit * retentionRate * additionalYears
+    const additionalCost = scenario.annual_cost * additionalYears
+    return year1Net + additionalBenefit - additionalCost
+  }
+
+  // Calculate break-even point in months for a scenario
+  const calculateBreakEven = (scenario) => {
+    // Check if break-even happens in Year 1 (linear accumulation)
+    const year1Net = scenario.annual_benefit - scenario.annual_cost
+    if (year1Net > 0) {
+      // Break-even in Year 1
+      const monthsToBreakEven = (scenario.annual_cost / scenario.annual_benefit) * 12
+      return monthsToBreakEven
+    }
+
+    // Check subsequent years
+    const annualNetAfterYear1 = (scenario.annual_benefit * retentionRate) - scenario.annual_cost
+    if (annualNetAfterYear1 <= 0) {
+      // Never breaks even if annual net is negative or zero
+      return null
+    }
+
+    // Linear search to find break-even after Year 1
+    const year1Deficit = scenario.annual_cost - scenario.annual_benefit
+    const monthsAfterYear1 = (year1Deficit / annualNetAfterYear1) * 12
+    return 12 + monthsAfterYear1
+  }
+
+  const breakEvenPoints = {
+    conservative: calculateBreakEven(conservative),
+    realistic: calculateBreakEven(realistic),
+    optimistic: calculateBreakEven(optimistic),
+  }
 
   // Build data for each year
   const data = []
   for (let year = 0; year <= contractYears; year++) {
-    if (year === 0) {
-      // Starting point
-      data.push({
-        year: 'Start',
-        conservative: 0,
-        realistic: 0,
-        optimistic: 0,
-        cost: 0,
-      })
-    } else {
-      // Calculate cumulative values
-      const retentionRate = benefitRetentionPct / 100
-      const yearFactor = year === 1 ? 1 : 1 + (retentionRate * (year - 1))
+    data.push({
+      year: year,
+      conservative: Math.round(getCumulativeNetAtMonths(conservative, year * 12)),
+      realistic: Math.round(getCumulativeNetAtMonths(realistic, year * 12)),
+      optimistic: Math.round(getCumulativeNetAtMonths(optimistic, year * 12)),
+    })
+  }
 
-      // Cumulative benefits: Year 1 full, Years 2+ at retention rate
-      const getCumulativeBenefit = (scenario) => {
-        if (year === 1) return scenario.annual_benefit
-        // Year 1 + sum of retained benefits for years 2 to current
-        let cumulative = scenario.annual_benefit
-        for (let y = 2; y <= year; y++) {
-          cumulative += scenario.annual_benefit * retentionRate
-        }
-        return cumulative
-      }
-
-      const cumulativeCost = scenario => scenario.annual_cost * year
-
-      data.push({
-        year: `Year ${year}`,
-        conservative: Math.round(getCumulativeBenefit(conservative) - cumulativeCost(conservative)),
-        realistic: Math.round(getCumulativeBenefit(realistic) - cumulativeCost(realistic)),
-        optimistic: Math.round(getCumulativeBenefit(optimistic) - cumulativeCost(optimistic)),
-      })
-    }
+  // Format X-axis tick to show "Start" for 0, "Year N" for others
+  const formatXAxis = (value) => {
+    if (value === 0) return 'Start'
+    return `Year ${value}`
   }
 
   const formatCurrency = (value) => {
@@ -72,9 +100,10 @@ function ROIGraph({ results, contractYears, benefitRetentionPct }) {
 
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
+      const displayLabel = label === 0 ? 'Start' : `Year ${label}`
       return (
         <div className="graph-tooltip">
-          <p className="tooltip-label">{label}</p>
+          <p className="tooltip-label">{displayLabel}</p>
           {payload.map((entry, index) => (
             <p key={index} style={{ color: entry.color }}>
               {entry.name}: {formatCurrency(entry.value)}
@@ -107,7 +136,11 @@ function ROIGraph({ results, contractYears, benefitRetentionPct }) {
                 <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
                 <XAxis
                   dataKey="year"
+                  tickFormatter={formatXAxis}
                   tick={{ fill: '#666' }}
+                  type="number"
+                  domain={[0, contractYears]}
+                  ticks={Array.from({ length: contractYears + 1 }, (_, i) => i)}
                 />
                 <YAxis
                   tickFormatter={formatCurrency}
@@ -122,8 +155,8 @@ function ROIGraph({ results, contractYears, benefitRetentionPct }) {
                   name="Conservative"
                   stroke="#6b7280"
                   strokeWidth={2}
-                  dot={{ fill: '#6b7280', r: 4 }}
-                  activeDot={{ r: 6 }}
+                  dot={false}
+                  activeDot={{ r: 5 }}
                 />
                 <Line
                   type="monotone"
@@ -131,8 +164,8 @@ function ROIGraph({ results, contractYears, benefitRetentionPct }) {
                   name="Realistic"
                   stroke="#2563eb"
                   strokeWidth={3}
-                  dot={{ fill: '#2563eb', r: 5 }}
-                  activeDot={{ r: 7 }}
+                  dot={false}
+                  activeDot={{ r: 6 }}
                 />
                 <Line
                   type="monotone"
@@ -140,11 +173,31 @@ function ROIGraph({ results, contractYears, benefitRetentionPct }) {
                   name="Optimistic"
                   stroke="#059669"
                   strokeWidth={2}
-                  dot={{ fill: '#059669', r: 4 }}
-                  activeDot={{ r: 6 }}
+                  dot={false}
+                  activeDot={{ r: 5 }}
                 />
               </LineChart>
             </ResponsiveContainer>
+          </div>
+          <div className="break-even-summary">
+            <h4>Break-Even Points</h4>
+            <div className="break-even-items">
+              <span className="break-even-item" style={{ color: '#059669' }}>
+                Optimistic: {breakEvenPoints.optimistic !== null
+                  ? `${breakEvenPoints.optimistic.toFixed(1)} months`
+                  : 'N/A'}
+              </span>
+              <span className="break-even-item" style={{ color: '#2563eb' }}>
+                Realistic: {breakEvenPoints.realistic !== null
+                  ? `${breakEvenPoints.realistic.toFixed(1)} months`
+                  : 'N/A'}
+              </span>
+              <span className="break-even-item" style={{ color: '#6b7280' }}>
+                Conservative: {breakEvenPoints.conservative !== null
+                  ? `${breakEvenPoints.conservative.toFixed(1)} months`
+                  : 'N/A'}
+              </span>
+            </div>
           </div>
           <p className="graph-note">
             Cumulative net benefit over {contractYears}-year contract.

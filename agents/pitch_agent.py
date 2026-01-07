@@ -28,6 +28,7 @@ AUDIENCE_PROFILES = {
         "key_metrics": ["net_benefit", "roi_percent", "payback_months", "annual_cost"],
         "tone": "Numbers-first, conservative estimates, clear financial logic",
         "objections": ["ROI seems too high", "Budget constraints", "Prove the assumptions"],
+        "relevant_dashboards": ["block_utilization", "executive_summary", "automated_reporting"],
     },
     "ceo": {
         "title": "CEO",
@@ -35,6 +36,7 @@ AUDIENCE_PROFILES = {
         "key_metrics": ["net_benefit", "capacity_impact", "market_positioning"],
         "tone": "Big picture, strategic alignment, transformation potential",
         "objections": ["Strategic fit", "Change management", "Why now"],
+        "relevant_dashboards": ["executive_summary", "or_utilization", "block_utilization"],
     },
     "coo": {
         "title": "COO",
@@ -42,6 +44,7 @@ AUDIENCE_PROFILES = {
         "key_metrics": ["block_utilization", "turnover_time", "capacity_gained"],
         "tone": "Operational impact, efficiency gains, practical implementation",
         "objections": ["Implementation complexity", "Staff adoption", "Timeline"],
+        "relevant_dashboards": ["block_utilization", "turnover", "first_case", "or_utilization"],
     },
     "cno": {
         "title": "CNO",
@@ -49,6 +52,7 @@ AUDIENCE_PROFILES = {
         "key_metrics": ["overtime_savings", "workflow_impact", "staff_satisfaction"],
         "tone": "Staff-centric, workflow improvements, quality of care",
         "objections": ["Nursing workload", "Another system to learn", "Staff resistance"],
+        "relevant_dashboards": ["first_case", "turnover", "case_delays", "scheduling_accuracy"],
     },
     "chief_of_staff": {
         "title": "Chief of Staff / CMO",
@@ -56,6 +60,7 @@ AUDIENCE_PROFILES = {
         "key_metrics": ["block_utilization", "surgeon_scorecards", "governance_enablement"],
         "tone": "Physician-focused, governance tools, peer benchmarking",
         "objections": ["Surgeon buy-in", "Data accuracy", "Privacy concerns"],
+        "relevant_dashboards": ["surgeon_scorecard", "block_utilization", "cancellations"],
     },
     "or_manager": {
         "title": "OR Manager",
@@ -63,13 +68,34 @@ AUDIENCE_PROFILES = {
         "key_metrics": ["fcots", "turnover_time", "cancellation_rate", "daily_workflow"],
         "tone": "Practical, day-to-day impact, actionable insights",
         "objections": ["Too much data", "Integration with current systems", "Training time"],
+        "relevant_dashboards": ["first_case", "turnover", "cancellations", "scheduling_accuracy"],
     },
 }
 
 
-def _build_pitch_prompt(audience: str, facility_data: dict, opportunity_data: dict, roi_data: dict) -> str:
+def _build_pitch_prompt(
+    audience: str,
+    facility_data: dict,
+    opportunity_data: dict,
+    roi_data: dict,
+    dashboard_guidance: dict | None = None
+) -> str:
     """Build the prompt for generating the pitch."""
     profile = AUDIENCE_PROFILES.get(audience, AUDIENCE_PROFILES["cfo"])
+
+    # Build dashboard guidance section if available
+    dashboard_section = ""
+    if dashboard_guidance:
+        dashboard_section = "\nKEY DASHBOARDS FOR THIS AUDIENCE:\n"
+        for dashboard_key, guidance in dashboard_guidance.items():
+            if guidance.get("success"):
+                playbook = guidance.get("playbook", {})
+                dashboard_section += f"""
+**{playbook.get('dashboard_name', dashboard_key)}**
+- What it shows: {playbook.get('what_it_shows', 'N/A')}
+- Why it matters: {playbook.get('why_it_matters', 'N/A')}
+- Example conversation: {playbook.get('conversations_enabled', ['N/A'])[0]}
+"""
 
     return f"""You are preparing a sales pitch for LiveData Insights ($7,500/OR/year surgical analytics platform).
 
@@ -86,7 +112,7 @@ BIGGEST OPPORTUNITY:
 
 ROI CALCULATION:
 {json.dumps(roi_data, indent=2)}
-
+{dashboard_section}
 Generate a MEETING PREP CHEAT SHEET with these sections:
 
 ## Opening Hook
@@ -94,6 +120,9 @@ One sentence that will grab this {profile['title']}'s attention based on their s
 
 ## Key Points (3 bullets)
 The 3 most compelling points for this audience, with specific numbers from their data.
+
+## How Insights Delivers This Value
+For this audience, explain HOW the dashboards help achieve these results. Reference specific dashboards and the conversations/actions they enable. This should NOT be generic - use the dashboard guidance provided above.
 
 ## The Ask
 What you're asking for in this meeting (next steps).
@@ -104,7 +133,7 @@ For each likely objection, a 1-2 sentence response using their specific data.
 ## Numbers to Remember
 The 3-4 key numbers to have ready (formatted for easy reference).
 
-Keep the entire response under 400 words. Be specific to their numbers, not generic.
+Keep the entire response under 500 words. Be specific to their numbers and dashboards, not generic.
 """
 
 
@@ -184,8 +213,19 @@ class PitchAgent:
                 "annual_benefit": realistic.annual_benefit,
             }
 
-        # Step 4: Generate audience-specific objection responses
+        # Step 4: Get dashboard guidance for audience-relevant dashboards
         profile = AUDIENCE_PROFILES.get(audience, AUDIENCE_PROFILES["cfo"])
+        dashboard_guidance = {}
+        for dashboard_key in profile.get("relevant_dashboards", [])[:3]:  # Top 3 dashboards
+            guidance = execute_tool(
+                "get_dashboard_guidance",
+                {"dashboard": dashboard_key},
+                current_inputs
+            )
+            dashboard_guidance[dashboard_key] = guidance
+            tools_used.append("get_dashboard_guidance")
+
+        # Step 5: Generate audience-specific objection responses
         objection_responses = {}
         for objection in profile["objections"][:2]:  # Top 2 objections
             response = execute_tool(
@@ -196,8 +236,8 @@ class PitchAgent:
             objection_responses[objection] = response
             tools_used.append("generate_objection_response")
 
-        # Step 5: Synthesize into pitch using LLM
-        prompt = _build_pitch_prompt(audience, facility_data, opportunity_data, roi_data)
+        # Step 6: Synthesize into pitch using LLM
+        prompt = _build_pitch_prompt(audience, facility_data, opportunity_data, roi_data, dashboard_guidance)
 
         response = self.client.messages.create(
             model=self.model_id,

@@ -70,7 +70,7 @@ SCENARIOS = {
         "fcots_improvement_pp": 2,
         "turnover_reduction_min": 2,
         "timeline_months": 9,
-        "description": "Active governance, regular scorecard reviews"
+        "description": "Active governance meetings with regular scorecard reviews"
     },
     "optimistic": {
         "block_utilization_improvement_pp": 6,

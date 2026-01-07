@@ -91,6 +91,29 @@ class ScenarioDetail(BaseModel):
     cancellations_avoided: int = Field(..., description="Number of cancellations avoided per year")
 
 
+class ScenarioAssumptions(BaseModel):
+    """Assumptions used for a specific scenario - explains what differs between scenarios."""
+    # Primary drivers
+    block_utilization_improvement_pp: float = Field(..., description="Block utilization improvement in percentage points")
+    block_utilization_improvement_pp_applied: float = Field(..., description="Actual improvement after caps/scaling")
+    cancellation_rate_reduction_pct: float = Field(..., description="Cancellation rate reduction as % of current rate")
+    cancellation_rate_reduction_pct_applied: float = Field(..., description="Actual reduction after scaling")
+
+    # Secondary drivers
+    fcots_improvement_pp: float = Field(..., description="FCOTS improvement in percentage points")
+    fcots_improvement_pp_applied: float = Field(..., description="Actual improvement after scaling")
+    turnover_reduction_min: float = Field(..., description="Turnover time reduction in minutes")
+    turnover_reduction_min_applied: float = Field(..., description="Actual reduction after scaling")
+
+    # Timeline and context
+    timeline_months: int = Field(..., description="Expected months to achieve these results")
+    scenario_description: str = Field(..., description="What drives this scenario's assumptions")
+
+    # Scaling factors applied (for transparency)
+    utilization_gap_discount: float = Field(default=1.0, description="Discount applied due to OR/block util gap (1.0 = no discount)")
+    notes: list[str] = Field(default_factory=list, description="Explanations of any caps or scaling applied")
+
+
 class MetricsSnapshot(BaseModel):
     """Metrics values at a point in time."""
     block_utilization_pct: float
@@ -113,6 +136,8 @@ class ScenarioResult(BaseModel):
     detail: ScenarioDetail
     metrics_before: MetricsSnapshot
     metrics_after: MetricsSnapshot
+    # Scenario assumptions - explains what differs between scenarios
+    assumptions: "ScenarioAssumptions" = Field(..., description="Assumptions and scaling applied for this scenario")
     # Lifetime value fields
     lifetime_benefit: float = Field(default=0, description="Total benefit over contract length ($)")
     lifetime_cost: float = Field(default=0, description="Total cost over contract length ($)")

@@ -74,6 +74,33 @@ body {
   padding: 0 1rem;
 }
 
+.break-even-summary {
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 0 1rem 1rem 1rem;
+}
+
+.break-even-summary h4 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 0.5rem;
+  text-align: center;
+}
+
+.break-even-items {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.break-even-item {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
 .graph-tooltip {
   background: white;
   border: 1px solid #e2e8f0;
@@ -254,6 +281,71 @@ body {
   font-style: italic;
   padding-left: 0.5rem;
   margin-top: -0.25rem;
+}
+
+/* Scenario Assumptions Styles */
+.assumptions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.assumption-item {
+  display: flex;
+  flex-direction: column;
+  background: #f8fafc;
+  padding: 0.5rem;
+  border-radius: 4px;
+}
+
+.assumption-label {
+  font-size: 0.7rem;
+  color: #64748b;
+  margin-bottom: 0.25rem;
+}
+
+.assumption-value {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.assumption-base {
+  color: #94a3b8;
+  text-decoration: line-through;
+}
+
+.assumption-arrow {
+  color: #94a3b8;
+  margin: 0 0.25rem;
+}
+
+.assumption-applied {
+  color: #2563eb;
+}
+
+.assumption-notes {
+  background: #fefce8;
+  border-left: 3px solid #eab308;
+  padding: 0.5rem 0.75rem;
+  margin-top: 0.5rem;
+  border-radius: 0 4px 4px 0;
+}
+
+.assumption-note {
+  font-size: 0.75rem;
+  color: #854d0e;
+  margin: 0.25rem 0;
+  line-height: 1.4;
+}
+
+.assumption-note:first-child {
+  margin-top: 0;
+}
+
+.assumption-note:last-child {
+  margin-bottom: 0;
 }
 
 /* Analysis Styles */

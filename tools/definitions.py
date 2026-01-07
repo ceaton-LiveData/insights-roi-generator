@@ -127,5 +127,31 @@ TOOL_DEFINITIONS = [
             "properties": {},
             "required": []
         }
+    },
+    {
+        "name": "get_dashboard_guidance",
+        "description": "Get actionable guidance on how to use a specific Insights dashboard to drive improvements. Use this when the user asks HOW to improve a metric, what actions to take, or how Insights helps achieve the ROI numbers. Returns playbook content with patterns to look for, conversations to have, and typical improvement timelines.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "dashboard": {
+                    "type": "string",
+                    "enum": [
+                        "block_utilization",
+                        "surgeon_scorecard",
+                        "cancellations",
+                        "first_case",
+                        "turnover",
+                        "or_utilization",
+                        "scheduling_accuracy",
+                        "case_delays",
+                        "executive_summary",
+                        "automated_reporting"
+                    ],
+                    "description": "The dashboard to get guidance for"
+                }
+            },
+            "required": ["dashboard"]
+        }
     }
 ]

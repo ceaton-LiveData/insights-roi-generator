@@ -7,6 +7,13 @@ Core Philosophy:
 - Block utilization improvement is the PRIMARY value driver
 - Cancellation reduction is the SECONDARY value driver
 - FCOTS/turnover improvements contribute only to modest overtime savings
+
+Edge Case Handling:
+- High OR util + Low block util: Discount capacity value (already backfilling)
+- High block util already: Apply diminishing returns, cap at 85%
+- High FCOTS already: Scale down FCOTS savings
+- Fast turnover already: Scale down turnover savings
+- Extreme cancellation rates: Adjust reduction percentages
 """
 
 from math import floor
@@ -17,12 +24,134 @@ from schemas import (
     CalculateResponse,
     MetricsSnapshot,
     ROIInput,
+    ScenarioAssumptions,
     ScenarioBreakdown,
     ScenarioDetail,
     ScenarioResult,
 )
 
 ScenarioType = Literal["conservative", "realistic", "optimistic"]
+
+# ===== BENCHMARK TARGETS FOR SCALING =====
+BLOCK_UTIL_CEILING = 85.0  # Don't project above this (access issues)
+FCOTS_TARGET = 90.0  # Best-in-class FCOTS
+TURNOVER_TARGET_MIN = 25.0  # Best-in-class turnover
+CANCELLATION_FLOOR = 2.0  # Best-in-class cancellation rate
+
+
+def _calculate_utilization_gap_discount(block_util: float, or_util: float) -> float:
+    """
+    Calculate discount factor for capacity value when OR utilization is high
+    but block utilization is low (facility is already backfilling well).
+
+    Returns a factor between 0.3 and 1.0 to apply to the fill rate.
+    """
+    utilization_gap = or_util - block_util
+
+    if utilization_gap <= 10:
+        # Small gap - no discount needed
+        return 1.0
+    elif or_util < 70:
+        # OR util isn't high enough for concern
+        return 1.0
+    else:
+        # High OR util with low block util = already backfilling
+        # Scale discount based on how high OR util is
+        # At 80% OR util with 55% block util (gap=25): discount ~50%
+        # At 90% OR util with 55% block util (gap=35): discount ~70%
+        discount = min(0.7, (utilization_gap - 10) / 35)  # 0 to 0.7
+        return max(0.3, 1.0 - discount)
+
+
+def _calculate_block_improvement_cap(current_block_util: float, base_improvement_pp: float) -> float:
+    """
+    Apply diminishing returns and ceiling cap for block utilization improvement.
+
+    - Cap final utilization at 85% (above this causes access issues)
+    - Apply diminishing returns as you approach the ceiling
+    """
+    # Hard cap: can't improve past 85%
+    max_improvement = max(0, BLOCK_UTIL_CEILING - current_block_util)
+    capped_improvement = min(base_improvement_pp, max_improvement)
+
+    # Diminishing returns: harder to improve when already high
+    if current_block_util >= 75:
+        # Already high - reduce expected improvement by 50%
+        capped_improvement *= 0.5
+    elif current_block_util >= 70:
+        # Approaching target - reduce by 25%
+        capped_improvement *= 0.75
+
+    return capped_improvement
+
+
+def _calculate_fcots_scaling(current_fcots: float, base_improvement_pp: float) -> float:
+    """
+    Scale FCOTS improvement based on current performance.
+    If already at/near target, minimal additional value.
+    """
+    gap_from_target = FCOTS_TARGET - current_fcots
+
+    if gap_from_target <= 0:
+        # Already at or above target - no improvement value
+        return 0.0
+    elif gap_from_target <= 5:
+        # Very close to target - scale down significantly
+        return base_improvement_pp * 0.25
+    elif gap_from_target <= 10:
+        # Close to target - scale down
+        return base_improvement_pp * 0.5
+    else:
+        # Room to improve - full value
+        return base_improvement_pp
+
+
+def _calculate_turnover_scaling(current_turnover: float, base_reduction_min: float) -> float:
+    """
+    Scale turnover improvement based on distance from benchmark.
+    If already fast, minimal additional value.
+    """
+    gap_from_target = current_turnover - TURNOVER_TARGET_MIN
+
+    if gap_from_target <= 0:
+        # Already at or below target - no improvement value
+        return 0.0
+    elif gap_from_target <= 5:
+        # Very close to target - scale down significantly
+        return base_reduction_min * 0.25
+    elif gap_from_target <= 10:
+        # Close to target - scale down
+        return base_reduction_min * 0.5
+    else:
+        # Room to improve - full value
+        return base_reduction_min
+
+
+def _calculate_cancellation_reduction_scaling(
+    current_rate: float, base_reduction_pct: float
+) -> float:
+    """
+    Scale cancellation reduction based on current rate.
+
+    - Very low rates (<4%): Less room to improve, scale down
+    - Very high rates (>12%): Systemic issues, harder to fix, scale down
+    - Middle range (5-10%): Full reduction potential
+    """
+    if current_rate <= CANCELLATION_FLOOR:
+        # Already at best-in-class - no improvement possible
+        return 0.0
+    elif current_rate < 4:
+        # Very low - limited room to improve
+        return base_reduction_pct * 0.5
+    elif current_rate <= 10:
+        # Sweet spot - full reduction potential
+        return base_reduction_pct
+    elif current_rate <= 15:
+        # High rate - some systemic issues, slightly harder
+        return base_reduction_pct * 0.85
+    else:
+        # Very high rate - likely deep systemic issues
+        return base_reduction_pct * 0.7
 
 
 def _calculate_single_scenario(
@@ -47,13 +176,25 @@ def _calculate_single_scenario(
     # ===== PRIMARY DRIVER 1: BLOCK UTILIZATION → UNLOCKED CAPACITY =====
     # When block utilization improves, previously wasted time becomes available
 
-    improvement_pp = scenario["block_utilization_improvement_pp"]
+    base_improvement_pp = scenario["block_utilization_improvement_pp"]
+
+    # Apply ceiling cap and diminishing returns
+    improvement_pp = _calculate_block_improvement_cap(
+        inputs.block_utilization_pct, base_improvement_pp
+    )
 
     # Hours unlocked = total hours * improvement percentage points
     hours_unlocked = total_or_hours_per_year * (improvement_pp / 100)
 
+    # Calculate fill rate with utilization gap discount
+    base_fill_rate = assumptions["released_block_fill_rate"]
+    util_gap_discount = _calculate_utilization_gap_discount(
+        inputs.block_utilization_pct, inputs.prime_time_utilization_pct
+    )
+    effective_fill_rate = base_fill_rate * util_gap_discount
+
     # Only a portion of unlocked time actually gets filled
-    fillable_hours = hours_unlocked * assumptions["released_block_fill_rate"]
+    fillable_hours = hours_unlocked * effective_fill_rate
 
     # Convert to whole cases only
     cases_added = floor(fillable_hours / assumptions["avg_case_duration_hours"])
@@ -68,13 +209,17 @@ def _calculate_single_scenario(
 
     # ===== PRIMARY DRIVER 2: CANCELLATION REDUCTION → PROTECTED REVENUE =====
     current_cancel_rate = inputs.cancellation_rate_pct / 100
-    reduction_pct = scenario["cancellation_rate_reduction_pct"]  # e.g., 25% = reduce by 25% of current
+    base_reduction_pct = scenario["cancellation_rate_reduction_pct"]
+
+    # Scale reduction based on current rate (extremes are harder)
+    scaled_reduction_pct = _calculate_cancellation_reduction_scaling(
+        inputs.cancellation_rate_pct, base_reduction_pct
+    )
 
     # Use multiplicative reduction (reduce BY X% of current rate)
     # with a floor of 2% cancellation rate (best-in-class)
-    MIN_CANCELLATION_RATE = 2.0  # Best-in-class floor
-    reduced_rate = inputs.cancellation_rate_pct * (1 - reduction_pct / 100)
-    new_cancel_rate_pct = max(MIN_CANCELLATION_RATE, reduced_rate)
+    reduced_rate = inputs.cancellation_rate_pct * (1 - scaled_reduction_pct / 100)
+    new_cancel_rate_pct = max(CANCELLATION_FLOOR, reduced_rate)
     new_cancel_rate = new_cancel_rate_pct / 100
 
     cancellations_avoided = floor(
@@ -91,14 +236,20 @@ def _calculate_single_scenario(
     # ===== SECONDARY DRIVERS: FCOTS + TURNOVER → OVERTIME SAVINGS =====
     # These improvements help finish the day on time, reducing overtime
 
-    # FCOTS improvement - reduces morning delay cascade
-    fcots_improvement_pp = scenario["fcots_improvement_pp"]
+    # FCOTS improvement - scaled based on current performance
+    base_fcots_improvement_pp = scenario["fcots_improvement_pp"]
+    fcots_improvement_pp = _calculate_fcots_scaling(
+        inputs.fcots_pct, base_fcots_improvement_pp
+    )
     # Estimate: each PP of FCOTS improvement saves ~2 min per OR per day
     fcots_minutes_saved_per_day = inputs.or_count * fcots_improvement_pp * 2
 
-    # Turnover improvement
+    # Turnover improvement - scaled based on current performance
+    base_turnover_reduction = scenario["turnover_reduction_min"]
+    turnover_reduction = _calculate_turnover_scaling(
+        inputs.median_turnover_minutes, base_turnover_reduction
+    )
     turnovers_per_or_per_day = max(cases_per_or_per_day - 1, 0)
-    turnover_reduction = scenario["turnover_reduction_min"]
     turnover_minutes_saved_per_day = (
         inputs.or_count * turnovers_per_or_per_day * turnover_reduction
     )
@@ -168,11 +319,79 @@ def _calculate_single_scenario(
     )
 
     metrics_after = MetricsSnapshot(
-        block_utilization_pct=min(100, inputs.block_utilization_pct + improvement_pp),
+        block_utilization_pct=min(BLOCK_UTIL_CEILING, inputs.block_utilization_pct + improvement_pp),
         prime_time_utilization_pct=inputs.prime_time_utilization_pct,  # Not directly impacted
-        fcots_pct=min(100, inputs.fcots_pct + fcots_improvement_pp),
-        median_turnover_minutes=max(15, inputs.median_turnover_minutes - turnover_reduction),
+        fcots_pct=min(FCOTS_TARGET, inputs.fcots_pct + fcots_improvement_pp),
+        median_turnover_minutes=max(TURNOVER_TARGET_MIN, inputs.median_turnover_minutes - turnover_reduction),
         cancellation_rate_pct=new_cancel_rate_pct,
+    )
+
+    # ===== BUILD SCENARIO ASSUMPTIONS (for transparency) =====
+    assumption_notes = []
+
+    # Note any caps or scaling applied
+    if improvement_pp < base_improvement_pp:
+        if inputs.block_utilization_pct >= 75:
+            assumption_notes.append(
+                f"Block util improvement reduced from {base_improvement_pp}pp to {improvement_pp:.1f}pp "
+                f"(already at {inputs.block_utilization_pct}%, approaching 85% ceiling)"
+            )
+        elif inputs.block_utilization_pct + base_improvement_pp > BLOCK_UTIL_CEILING:
+            assumption_notes.append(
+                f"Block util improvement capped at {improvement_pp:.1f}pp to stay below 85% ceiling"
+            )
+
+    if util_gap_discount < 1.0:
+        assumption_notes.append(
+            f"Fill rate discounted to {util_gap_discount*100:.0f}% of base "
+            f"(OR util {inputs.prime_time_utilization_pct}% vs block util {inputs.block_utilization_pct}% "
+            f"suggests facility already backfilling well)"
+        )
+
+    if scaled_reduction_pct < base_reduction_pct:
+        if inputs.cancellation_rate_pct <= CANCELLATION_FLOOR:
+            assumption_notes.append(
+                f"Cancellation reduction set to 0% (already at {inputs.cancellation_rate_pct}% best-in-class)"
+            )
+        elif inputs.cancellation_rate_pct < 4:
+            assumption_notes.append(
+                f"Cancellation reduction scaled to {scaled_reduction_pct:.0f}% "
+                f"(limited room to improve from {inputs.cancellation_rate_pct}%)"
+            )
+        elif inputs.cancellation_rate_pct > 12:
+            assumption_notes.append(
+                f"Cancellation reduction scaled to {scaled_reduction_pct:.0f}% "
+                f"(high rate of {inputs.cancellation_rate_pct}% suggests systemic issues)"
+            )
+
+    if fcots_improvement_pp < base_fcots_improvement_pp:
+        assumption_notes.append(
+            f"FCOTS improvement scaled from {base_fcots_improvement_pp}pp to {fcots_improvement_pp:.1f}pp "
+            f"(already at {inputs.fcots_pct}%, near 90% target)"
+        )
+
+    if turnover_reduction < base_turnover_reduction:
+        assumption_notes.append(
+            f"Turnover reduction scaled from {base_turnover_reduction}min to {turnover_reduction:.1f}min "
+            f"(already at {inputs.median_turnover_minutes}min, near 25min benchmark)"
+        )
+
+    scenario_assumptions = ScenarioAssumptions(
+        # Base assumptions from scenario definition
+        block_utilization_improvement_pp=base_improvement_pp,
+        block_utilization_improvement_pp_applied=round(improvement_pp, 1),
+        cancellation_rate_reduction_pct=base_reduction_pct,
+        cancellation_rate_reduction_pct_applied=round(scaled_reduction_pct, 1),
+        fcots_improvement_pp=base_fcots_improvement_pp,
+        fcots_improvement_pp_applied=round(fcots_improvement_pp, 1),
+        turnover_reduction_min=base_turnover_reduction,
+        turnover_reduction_min_applied=round(turnover_reduction, 1),
+        # Timeline and context
+        timeline_months=scenario["timeline_months"],
+        scenario_description=scenario["description"],
+        # Scaling factors
+        utilization_gap_discount=round(util_gap_discount, 2),
+        notes=assumption_notes,
     )
 
     return ScenarioResult(
@@ -196,6 +415,8 @@ def _calculate_single_scenario(
         ),
         metrics_before=metrics_before,
         metrics_after=metrics_after,
+        # Scenario assumptions (for transparency)
+        assumptions=scenario_assumptions,
         # Lifetime value fields
         lifetime_benefit=round(lifetime_benefit, 2),
         lifetime_cost=round(lifetime_cost, 2),

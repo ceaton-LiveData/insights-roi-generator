@@ -221,6 +221,98 @@ function ResultsDisplay({ results, recommendedScenario, contractYears }) {
                 <span className="metric-label">Cancels Avoided/yr</span>
                 <span className="metric-value">{scenario.detail.cancellations_avoided}</span>
               </div>
+
+              {/* Scenario Assumptions Section */}
+              {scenario.assumptions && (
+                <>
+                  <h4 style={{ marginTop: '1rem', marginBottom: '0.5rem', fontSize: '0.9rem' }}>
+                    Scenario Assumptions
+                    <Tooltip text="The improvement assumptions used for this scenario. Shows both the base assumption and the actual value applied after any scaling or caps." />
+                  </h4>
+
+                  <div className="assumptions-grid">
+                    <div className="assumption-item">
+                      <span className="assumption-label">
+                        Block Util Improvement
+                        <Tooltip text={TOOLTIPS.block_util_improvement} />
+                      </span>
+                      <span className="assumption-value">
+                        {scenario.assumptions.block_utilization_improvement_pp_applied !== scenario.assumptions.block_utilization_improvement_pp ? (
+                          <>
+                            <span className="assumption-base">{scenario.assumptions.block_utilization_improvement_pp}pp</span>
+                            <span className="assumption-arrow">→</span>
+                            <span className="assumption-applied">{scenario.assumptions.block_utilization_improvement_pp_applied}pp</span>
+                          </>
+                        ) : (
+                          <span>{scenario.assumptions.block_utilization_improvement_pp}pp</span>
+                        )}
+                      </span>
+                    </div>
+
+                    <div className="assumption-item">
+                      <span className="assumption-label">
+                        Cancel Rate Reduction
+                        <Tooltip text={TOOLTIPS.cancel_rate_reduction} />
+                      </span>
+                      <span className="assumption-value">
+                        {scenario.assumptions.cancellation_rate_reduction_pct_applied !== scenario.assumptions.cancellation_rate_reduction_pct ? (
+                          <>
+                            <span className="assumption-base">{scenario.assumptions.cancellation_rate_reduction_pct}%</span>
+                            <span className="assumption-arrow">→</span>
+                            <span className="assumption-applied">{scenario.assumptions.cancellation_rate_reduction_pct_applied}%</span>
+                          </>
+                        ) : (
+                          <span>{scenario.assumptions.cancellation_rate_reduction_pct}%</span>
+                        )}
+                      </span>
+                    </div>
+
+                    <div className="assumption-item">
+                      <span className="assumption-label">
+                        FCOTS Improvement
+                        <Tooltip text={TOOLTIPS.fcots_improvement} />
+                      </span>
+                      <span className="assumption-value">
+                        {scenario.assumptions.fcots_improvement_pp_applied !== scenario.assumptions.fcots_improvement_pp ? (
+                          <>
+                            <span className="assumption-base">{scenario.assumptions.fcots_improvement_pp}pp</span>
+                            <span className="assumption-arrow">→</span>
+                            <span className="assumption-applied">{scenario.assumptions.fcots_improvement_pp_applied}pp</span>
+                          </>
+                        ) : (
+                          <span>{scenario.assumptions.fcots_improvement_pp}pp</span>
+                        )}
+                      </span>
+                    </div>
+
+                    <div className="assumption-item">
+                      <span className="assumption-label">
+                        Turnover Reduction
+                        <Tooltip text={TOOLTIPS.turnover_reduction} />
+                      </span>
+                      <span className="assumption-value">
+                        {scenario.assumptions.turnover_reduction_min_applied !== scenario.assumptions.turnover_reduction_min ? (
+                          <>
+                            <span className="assumption-base">{scenario.assumptions.turnover_reduction_min}min</span>
+                            <span className="assumption-arrow">→</span>
+                            <span className="assumption-applied">{scenario.assumptions.turnover_reduction_min_applied}min</span>
+                          </>
+                        ) : (
+                          <span>{scenario.assumptions.turnover_reduction_min}min</span>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+
+                  {scenario.assumptions.notes && scenario.assumptions.notes.length > 0 && (
+                    <div className="assumption-notes">
+                      {scenario.assumptions.notes.map((note, index) => (
+                        <p key={index} className="assumption-note">{note}</p>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           )
         })}

@@ -49,6 +49,8 @@ def execute_tool(tool_name: str, tool_input: dict, current_inputs: dict) -> dict
         return _find_biggest_opportunity(current_inputs)
     elif tool_name == "analyze_facility":
         return _analyze_facility(current_inputs)
+    elif tool_name == "get_dashboard_guidance":
+        return execute_get_dashboard_guidance(tool_input)
     else:
         return {"error": f"Unknown tool: {tool_name}"}
 
@@ -623,11 +625,93 @@ def _analyze_facility(current_inputs: dict) -> dict:
         weaknesses = [m for m in metrics if m["status"] == "below"]
         moderate = [m for m in metrics if m["status"] == "moderate"]
 
+        # ===== EDGE CASE FLAGS =====
+        # Detect scenarios where ROI calculation needs context
+        edge_case_flags = []
+
+        # Flag 1: Low block util but high OR util (already backfilling well)
+        utilization_gap = prime_util - block_util
+        if utilization_gap > 15 and prime_util >= 70:
+            edge_case_flags.append({
+                "flag": "high_or_low_block",
+                "severity": "info",
+                "title": "High OR Utilization with Low Block Utilization",
+                "message": f"Your OR utilization ({_pct(prime_util)}) is higher than block utilization ({_pct(block_util)}), indicating you're already good at backfilling unused block time. Primary ROI opportunity is governance efficiency and fairer block allocation, not case volume growth.",
+                "roi_impact": "Capacity value is discounted in the ROI calculation."
+            })
+
+        # Flag 2: Small facility
+        if or_count <= 4:
+            edge_case_flags.append({
+                "flag": "small_facility",
+                "severity": "info",
+                "title": "Small Facility",
+                "message": f"With {or_count} ORs, you have less governance complexity than larger facilities. Value is primarily in visibility, benchmarking, and operational consistency rather than complex block committee governance.",
+                "roi_impact": "ROI math is valid but absolute dollars are modest."
+            })
+
+        # Flag 3: Already high block utilization
+        if block_util >= 75:
+            edge_case_flags.append({
+                "flag": "high_block_util",
+                "severity": "info",
+                "title": "Already Strong Block Utilization",
+                "message": f"At {_pct(block_util)} block utilization, you're already at or near target. Limited opportunity for capacity improvement. Value shifts to maintaining performance and optimizing other metrics.",
+                "roi_impact": "Block utilization improvement is capped with diminishing returns."
+            })
+
+        # Flag 4: Very low cancellation rate
+        if cancellation < 4:
+            edge_case_flags.append({
+                "flag": "low_cancellation",
+                "severity": "info",
+                "title": "Already Low Cancellation Rate",
+                "message": f"At {_pct(cancellation)} cancellation rate, you're near best-in-class. Limited opportunity for further reduction.",
+                "roi_impact": "Cancellation protection value is reduced in the calculation."
+            })
+
+        # Flag 5: Very high cancellation rate (systemic issues)
+        if cancellation > 12:
+            edge_case_flags.append({
+                "flag": "high_cancellation",
+                "severity": "warning",
+                "title": "Very High Cancellation Rate",
+                "message": f"At {_pct(cancellation)} cancellation rate, this suggests systemic issues (patient selection, pre-op processes, etc.) that may require process changes beyond analytics visibility.",
+                "roi_impact": "Analytics will help identify patterns, but improvement may require additional operational changes."
+            })
+
+        # Flag 6: Already excellent FCOTS
+        if fcots >= 85:
+            edge_case_flags.append({
+                "flag": "high_fcots",
+                "severity": "info",
+                "title": "Already Strong First Case Starts",
+                "message": f"At {_pct(fcots)} FCOTS, you're near best-in-class. Limited opportunity for FCOTS improvement.",
+                "roi_impact": "FCOTS-related overtime savings are reduced."
+            })
+
+        # Flag 7: Already fast turnover
+        if turnover <= 30:
+            edge_case_flags.append({
+                "flag": "fast_turnover",
+                "severity": "info",
+                "title": "Already Fast Turnovers",
+                "message": f"At {turnover} min median turnover, you're at or near benchmark. Limited opportunity for turnover improvement.",
+                "roi_impact": "Turnover-related overtime savings are reduced."
+            })
+
         # Build summary
         summary_parts = [f"FACILITY PROFILE: {size_desc}, {type_desc}"]
         summary_parts.append(f"Annual volume: ~{annual_cases:,.0f} cases ({_fmt(annual_revenue)} revenue)")
         summary_parts.append(f"LiveData investment: {_fmt(annual_cost)}/year")
         summary_parts.append("")
+
+        # Add edge case flags to summary if present
+        if edge_case_flags:
+            summary_parts.append("IMPORTANT CONSIDERATIONS:")
+            for flag in edge_case_flags:
+                summary_parts.append(f"- {flag['title']}: {flag['message']}")
+            summary_parts.append("")
 
         if weaknesses:
             summary_parts.append("AREAS FOR IMPROVEMENT:")
@@ -659,6 +743,336 @@ def _analyze_facility(current_inputs: dict) -> dict:
             "metrics_analysis": metrics,
             "strengths": [s["metric"] for s in strengths],
             "weaknesses": [w["metric"] for w in weaknesses],
+            "edge_case_flags": edge_case_flags,
         }
     except Exception as e:
         return {"success": False, "error": str(e)}
+
+
+# ============================================================
+# DASHBOARD GUIDANCE PLAYBOOKS
+# Based on actual LiveData Insights dashboards
+# ============================================================
+
+DASHBOARD_PLAYBOOKS = {
+    # === BLOCK UTILIZATION (drives Unlocked Capacity) ===
+    "block_utilization": {
+        "dashboard_name": "Block Utilization",
+        "related_dashboards": ["Single Day Block Utilization", "Block Utilization Trends"],
+        "drives_metric": "Unlocked Capacity Revenue",
+        "what_it_shows": "How much of each allocated surgeon block is used for actual surgical time. High-value for block governance: identifies consistently underused blocks, enabling fair reallocation and better use of surgical capacity.",
+        "why_it_matters": "Underutilized ORs are costly. This metric supports financial optimization by highlighting capacity gaps and opportunities to grow surgical volume without adding infrastructure.",
+        "patterns_to_look_for": [
+            "Surgeons consistently below 60-65% block utilization",
+            "Service lines with mismatched block allocation vs. actual demand",
+            "Day-of-week patterns (e.g., Fridays consistently underutilized)",
+            "Blocks that are released late (hard to backfill)"
+        ],
+        "conversations_enabled": [
+            "Block committee: 'Dr. Smith, your Tuesday block averaged 52% last quarter. Should we adjust to a half-day?'",
+            "Reallocation: 'Orthopedics releases 30% of blocks within 3 days - can we auto-reassign to waitlist cases?'",
+            "Strategic planning: 'We have 200 hours of unused capacity monthly - here's where it's concentrated'"
+        ],
+        "typical_actions": [
+            "Right-size blocks for low utilizers (full day → half day)",
+            "Establish minimum utilization thresholds for block retention",
+            "Implement earlier release requirements",
+            "Create block-sharing arrangements between surgeons"
+        ],
+        "related_views": "Use 'Single Day Block Utilization' for daily huddles and 'Block Utilization Trends' for monthly/quarterly governance reviews.",
+        "timeline": "3-6 months to see improvements after governance changes"
+    },
+
+    # === SURGEON PERFORMANCE (drives multiple metrics) ===
+    "surgeon_scorecard": {
+        "dashboard_name": "Surgeon Scorecard",
+        "related_dashboards": ["Surgeon Drilldown"],
+        "drives_metric": "Block Utilization, On-Time Starts, Cancellations",
+        "what_it_shows": "Aggregated KPIs for individual surgeons including on-time starts, cancellations, and block utilization. Promotes transparency, accountability, and self-improvement.",
+        "why_it_matters": "Empowers leadership to coach, recognize, or intervene with objective data. Enables root cause analysis for performance gaps and supports a culture of continuous improvement.",
+        "patterns_to_look_for": [
+            "Surgeons with high cancellation rates vs. peers in same specialty",
+            "Consistent late first-case starts by specific surgeons",
+            "Case duration variance (scheduled vs. actual) indicating poor scheduling accuracy",
+            "Block utilization outliers compared to similar-volume peers"
+        ],
+        "conversations_enabled": [
+            "Performance reviews: 'Your on-time start rate is 45% vs. department average of 72%'",
+            "Peer benchmarking: 'Here's how your metrics compare to other high-volume orthopedic surgeons'",
+            "Targeted coaching: 'Your cancellation rate spiked 3x last month - let's understand why'"
+        ],
+        "typical_actions": [
+            "Share scorecards monthly with department chiefs",
+            "Use in surgeon credentialing and privileging discussions",
+            "Identify top performers to mentor struggling colleagues",
+            "Set improvement targets with accountability checkpoints"
+        ],
+        "related_views": "Use 'Surgeon Drilldown' for detailed performance view of a single surgeon over time, useful for peer review processes.",
+        "timeline": "6-12 months for behavior change; requires consistent messaging"
+    },
+
+    # === CASE CANCELLATIONS (drives Cancellation Protection) ===
+    "cancellations": {
+        "dashboard_name": "Case Cancellations",
+        "drives_metric": "Cancellation Protection (Revenue Saved)",
+        "what_it_shows": "Frequency, timing, and reasons for surgical case cancellations. Identifies patterns in preventable vs. non-preventable cancellations by surgeon, service line, and reason code.",
+        "why_it_matters": "Cancellations are a major source of lost revenue and resource waste. Identifying patterns enables proactive prevention, better resource planning, and improved surgeon-patient coordination.",
+        "patterns_to_look_for": [
+            "High 'patient no-show' rates for specific surgeons (scheduling process issue?)",
+            "Spikes in 'medical clearance' cancellations (pre-op process gap?)",
+            "Day-before vs. day-of cancellations (different root causes, different interventions)",
+            "Seasonal patterns or day-of-week trends"
+        ],
+        "conversations_enabled": [
+            "Process improvement: '40% of cancellations are medical clearance issues - let's review pre-op workflow'",
+            "Surgeon-specific: 'Dr. Jones has 3x the cancellation rate - 60% are patient no-shows. Is the office confirming appointments?'",
+            "Financial impact: 'Same-day cancellations cost us $180K last quarter in empty OR time'"
+        ],
+        "typical_actions": [
+            "Implement pre-op call protocols 48-72 hours before surgery",
+            "Standardize medical clearance requirements and timing",
+            "Create cancellation review meetings (weekly or monthly)",
+            "Track trends by reason code to measure intervention effectiveness"
+        ],
+        "timeline": "3-6 months to reduce preventable cancellations with focused effort"
+    },
+
+    # === FIRST CASE ON-TIME STARTS (drives Overtime Savings) ===
+    "first_case": {
+        "dashboard_name": "First Case On-Time Starts",
+        "drives_metric": "Overtime Savings",
+        "what_it_shows": "Percent of first cases of the day that begin on time, broken down by service line, surgeon, or OR.",
+        "why_it_matters": "First case delays ripple through the entire day, reducing throughput and increasing overtime. Tracking this metric drives surgical discipline, boosts OR utilization, and improves staff satisfaction.",
+        "patterns_to_look_for": [
+            "Specific surgeons or service lines with chronic late starts",
+            "Common delay reasons (patient late, anesthesia, surgeon, room setup)",
+            "Day-of-week patterns (Mondays often worse)",
+            "Correlation between late first case and overtime that day"
+        ],
+        "conversations_enabled": [
+            "Accountability: 'OR 5 started late 80% of Tuesdays last month - surgeon was the delay reason each time'",
+            "Process improvement: 'Anesthesia-related delays are 3x higher than peer hospitals - what's different?'",
+            "Incentive alignment: 'On-time first cases correlate with 45 minutes less overtime on average'"
+        ],
+        "typical_actions": [
+            "Establish clear 'wheels in' time expectations with surgeons",
+            "Pre-position patients in pre-op holding before scheduled start",
+            "Daily huddles to review previous day's delays and root causes",
+            "Track delay reason codes to identify systemic issues"
+        ],
+        "timeline": "2-4 months for improvement with consistent focus and accountability"
+    },
+
+    # === TURNOVER ANALYSIS (drives Overtime Savings) ===
+    "turnover": {
+        "dashboard_name": "Turnover Analysis",
+        "drives_metric": "Overtime Savings",
+        "what_it_shows": "Time between the end of one case and the start of the next in the same room. Identifies process breakdowns and variability.",
+        "why_it_matters": "Long or inconsistent turnovers waste OR time. This dashboard helps pinpoint process breakdowns and reduce idle time, labor costs, and OR inefficiency.",
+        "patterns_to_look_for": [
+            "High variance in turnover times (some fast, some very slow)",
+            "Service line differences (ortho equipment setup takes longer than general)",
+            "Specific ORs or staff shifts with consistently slow turnovers",
+            "Best performers who can share techniques with others"
+        ],
+        "conversations_enabled": [
+            "Best practice sharing: 'OR 3 team averages 18 min turnover - what are they doing differently?'",
+            "Resource planning: 'Ortho turnovers average 35 min vs. 20 min for general - need dedicated setup help'",
+            "Process improvement: 'Waiting for instruments is our #1 delay - EVS isn't the bottleneck'"
+        ],
+        "typical_actions": [
+            "Parallel processing: start cleaning while patient is transferred out",
+            "Pre-stage equipment and supplies for the next case",
+            "Set turnover targets by case type/complexity",
+            "Recognize and reward consistently fast turnover teams"
+        ],
+        "timeline": "2-4 months for measurable improvement with team engagement"
+    },
+
+    # === OR UTILIZATION (drives Unlocked Capacity) ===
+    "or_utilization": {
+        "dashboard_name": "Operating Room Utilization",
+        "related_dashboards": ["Active Rooms"],
+        "drives_metric": "Unlocked Capacity Revenue",
+        "what_it_shows": "Percentage of available OR time that is actually used for surgeries. Shows utilization across ORs, days, and departments.",
+        "why_it_matters": "Underutilized ORs are costly. This metric supports financial optimization by highlighting capacity gaps and opportunities to grow surgical volume without adding infrastructure.",
+        "patterns_to_look_for": [
+            "ORs with consistently low utilization (candidates for consolidation)",
+            "High-demand days where capacity is maxed out",
+            "Service lines that could absorb more volume",
+            "Gaps between staffed hours and actual surgical activity"
+        ],
+        "conversations_enabled": [
+            "Capacity planning: 'We're at 85% utilization M-Th but only 60% on Fridays - growth opportunity'",
+            "Staffing alignment: 'We staff 12 ORs but average only 9 active - can we flex staffing?'",
+            "Service line growth: 'Ortho is at 95% - they need another block, cardiac is at 55%'"
+        ],
+        "typical_actions": [
+            "Align staffing with actual demand patterns",
+            "Identify days/times with capacity for growth",
+            "Consolidate underutilized ORs on slow days",
+            "Support service line growth discussions with data"
+        ],
+        "related_views": "Use 'Active Rooms' to see how many ORs were actually in use during staffed hours - helps justify staffing adjustments.",
+        "timeline": "Ongoing metric for strategic planning and capacity decisions"
+    },
+
+    # === CASE SCHEDULING ACCURACY (drives efficiency) ===
+    "scheduling_accuracy": {
+        "dashboard_name": "Case Scheduling Accuracy",
+        "related_dashboards": ["Procedure Case Duration"],
+        "drives_metric": "OR Efficiency, Overtime Savings",
+        "what_it_shows": "The accuracy of estimated vs. actual case duration. Shows which procedures, surgeons, or service lines have the biggest scheduling gaps.",
+        "why_it_matters": "Poor scheduling accuracy causes bottlenecks and underuse. Improving this metric enhances planning, staff workflows, and OR predictability.",
+        "patterns_to_look_for": [
+            "Procedures consistently scheduled too short (causes overtime)",
+            "Procedures scheduled too long (wastes capacity)",
+            "Surgeons whose actual times differ significantly from scheduled",
+            "Service lines with high variance between scheduled and actual"
+        ],
+        "conversations_enabled": [
+            "Template updates: 'Lap chole is scheduled for 60 min but averages 85 - let's update the template'",
+            "Surgeon coaching: 'Your total joints run 30% longer than scheduled - affecting the whole day'",
+            "Planning improvement: 'We're systematically underestimating ortho cases - here's the data'"
+        ],
+        "typical_actions": [
+            "Update scheduling templates based on actual procedure medians",
+            "Review surgeon-specific adjustments for consistent outliers",
+            "Build buffer time expectations into scheduling rules",
+            "Use historical data when scheduling new or rare procedures"
+        ],
+        "related_views": "Use 'Procedure Case Duration' to see actual median surgical time by procedure or surgeon for template updates.",
+        "timeline": "1-2 months for template updates; ongoing improvement"
+    },
+
+    # === CASE DELAYS (drives accountability) ===
+    "case_delays": {
+        "dashboard_name": "Case Delays",
+        "drives_metric": "Overtime Savings, Staff Satisfaction",
+        "what_it_shows": "Reasons and duration of intra-day case delays. Provides transparent delay attribution (anesthesia, surgeon, equipment, patient, etc.).",
+        "why_it_matters": "Reduces finger-pointing by providing objective delay data. Helps departments collaborate to improve efficiency and reduce overtime.",
+        "patterns_to_look_for": [
+            "Most common delay reasons across the department",
+            "Specific surgeons or service lines with frequent delays",
+            "Equipment or room setup issues that recur",
+            "Delays that cluster at certain times of day"
+        ],
+        "conversations_enabled": [
+            "Objective attribution: 'Last month, 40% of delays were surgeon-related, 25% anesthesia, 20% equipment'",
+            "Targeted improvement: 'Waiting for pathology results caused 50 hours of delay - can we get stat results?'",
+            "Cross-department collaboration: 'Anesthesia delays spike at shift change - let's look at handoff process'"
+        ],
+        "typical_actions": [
+            "Review delay reasons in daily/weekly huddles",
+            "Assign ownership for reducing specific delay categories",
+            "Track trends over time to measure improvement",
+            "Use data to prioritize process improvement projects"
+        ],
+        "timeline": "Ongoing visibility tool; improvements vary by root cause"
+    },
+
+    # === EXECUTIVE SUMMARY (drives strategic decisions) ===
+    "executive_summary": {
+        "dashboard_name": "Executive Summary",
+        "drives_metric": "All Metrics - Strategic Overview",
+        "what_it_shows": "A top-line view of key perioperative metrics across scheduling, utilization, delays, and performance. Compares current period to previous periods.",
+        "why_it_matters": "Gives C-suite leaders instant visibility into surgical operations, enabling data-driven strategic decisions and identifying where to act for greatest ROI.",
+        "patterns_to_look_for": [
+            "Metrics trending up or down vs. previous periods",
+            "Areas that are improving vs. areas that need attention",
+            "Seasonal patterns in key metrics",
+            "Impact of recent initiatives or changes"
+        ],
+        "conversations_enabled": [
+            "Board reporting: 'Here's our OR performance summary for the quarter'",
+            "Strategic planning: 'Utilization is up 3 points, cancellations down 15% - our initiatives are working'",
+            "Resource allocation: 'First case on-time starts dropped - we need to refocus there'"
+        ],
+        "typical_actions": [
+            "Use for monthly/quarterly leadership reviews",
+            "Identify which specific dashboards to drill into",
+            "Track progress on strategic periop initiatives",
+            "Set organizational performance targets"
+        ],
+        "timeline": "Ongoing strategic visibility tool"
+    },
+
+    # === REPORTING AUTOMATION (drives Reporting Cost Savings) ===
+    "automated_reporting": {
+        "dashboard_name": "Self-Service Dashboards & Reporting",
+        "drives_metric": "Reporting Cost Savings",
+        "what_it_shows": "All Insights dashboards provide self-serve drilldowns with next-day visibility, eliminating dependence on report writers and enabling faster, defensible perioperative decisions.",
+        "why_it_matters": "Built on deep perioperative data expertise - applies clinical periop logic to messy EHR data. Normalizes and validates data, excluding cases missing critical timing milestones to protect metric integrity. Provides clean, trusted metrics leaders can act on.",
+        "patterns_to_look_for": [
+            "Reports that staff currently build manually each week/month",
+            "Data requests that take hours or days to fulfill",
+            "Inconsistent metrics across different report versions or sources",
+            "Leadership requests that require IT or analyst involvement"
+        ],
+        "conversations_enabled": [
+            "Time savings: 'This monthly board report used to take 8 hours - now it's always current and self-serve'",
+            "Self-service: 'You can filter by surgeon, date range, or service line without asking IT or waiting for a report'",
+            "Data trust: 'Everyone sees the same utilization number - no more spreadsheet version confusion'"
+        ],
+        "typical_actions": [
+            "Identify recurring manual reports and retire them",
+            "Train OR leadership on self-service dashboard access",
+            "Establish Insights as the source of truth for OR metrics",
+            "Redirect analyst time from report building to improvement work"
+        ],
+        "timeline": "Immediate time savings once users are trained"
+    }
+}
+
+
+def execute_get_dashboard_guidance(tool_input: dict) -> dict:
+    """Return actionable guidance for using a specific Insights dashboard."""
+    dashboard = tool_input.get("dashboard")
+
+    if dashboard not in DASHBOARD_PLAYBOOKS:
+        return {
+            "success": False,
+            "error": f"Unknown dashboard: {dashboard}. Valid options: {', '.join(DASHBOARD_PLAYBOOKS.keys())}"
+        }
+
+    playbook = DASHBOARD_PLAYBOOKS[dashboard]
+
+    # Build a structured response
+    guidance_parts = [
+        f"**{playbook['dashboard_name']}**",
+        f"Drives: {playbook['drives_metric']}",
+        "",
+        f"**What It Shows:** {playbook['what_it_shows']}",
+        "",
+        f"**Why It Matters:** {playbook['why_it_matters']}",
+        "",
+        "**Patterns to Look For:**"
+    ]
+    for pattern in playbook['patterns_to_look_for']:
+        guidance_parts.append(f"• {pattern}")
+
+    guidance_parts.append("")
+    guidance_parts.append("**Conversations This Enables:**")
+    for conv in playbook['conversations_enabled']:
+        guidance_parts.append(f"• {conv}")
+
+    guidance_parts.append("")
+    guidance_parts.append("**Typical Actions:**")
+    for action in playbook['typical_actions']:
+        guidance_parts.append(f"• {action}")
+
+    guidance_parts.append("")
+    guidance_parts.append(f"**Timeline:** {playbook['timeline']}")
+
+    # Add related views/dashboards if present
+    if playbook.get('related_views'):
+        guidance_parts.append(f"**Related Views:** {playbook['related_views']}")
+    if playbook.get('related_dashboards'):
+        guidance_parts.append(f"**Related Dashboards:** {', '.join(playbook['related_dashboards'])}")
+
+    return {
+        "success": True,
+        "dashboard": dashboard,
+        "guidance": "\n".join(guidance_parts),
+        "playbook": playbook
+    }
