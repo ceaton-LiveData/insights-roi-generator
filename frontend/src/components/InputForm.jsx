@@ -41,15 +41,15 @@ function InputForm({ inputs, onChange, onCalculate, onAnalyze, loading }) {
 
         <div className="form-group">
           <label>
-            Cases per OR per Day
-            <Tooltip text={TOOLTIPS.cases_per_or_per_day} />
+            Annual Cases
+            <Tooltip text={TOOLTIPS.annual_cases} />
           </label>
           <input
             type="number"
-            value={inputs.cases_per_or_per_day}
-            onChange={handleChange('cases_per_or_per_day')}
-            min="0.1"
-            step="0.1"
+            value={inputs.annual_cases}
+            onChange={handleChange('annual_cases')}
+            min="1"
+            step="100"
           />
         </div>
 
@@ -148,19 +148,6 @@ function InputForm({ inputs, onChange, onCalculate, onAnalyze, loading }) {
           />
         </div>
 
-        <div className="form-group">
-          <label>
-            Scheduling Accuracy (%)
-            <Tooltip text={TOOLTIPS.scheduling_accuracy_pct} />
-          </label>
-          <input
-            type="number"
-            value={inputs.scheduling_accuracy_pct}
-            onChange={handleChange('scheduling_accuracy_pct')}
-            min="0"
-            max="100"
-          />
-        </div>
       </div>
 
       <div className="button-group">

@@ -456,7 +456,7 @@ def _analyze_facility(current_inputs: dict) -> dict:
         fcots = current_inputs.get("fcots_pct", 70)
         turnover = current_inputs.get("median_turnover_minutes", 35)
         cancellation = current_inputs.get("cancellation_rate_pct", 8)
-        cases_per_day = current_inputs.get("cases_per_or_per_day", 4.0)
+        annual_cases = current_inputs.get("annual_cases", 10000)
         or_days = current_inputs.get("or_days_per_year", 250)
 
         # Classify facility size
@@ -591,8 +591,7 @@ def _analyze_facility(current_inputs: dict) -> dict:
                 "insight": f"At {_pct(cancellation)}, good cancellation control."
             })
 
-        # Calculate annual case volume
-        annual_cases = or_count * or_days * cases_per_day
+        # Calculate annual revenue from annual cases
         annual_revenue = annual_cases * revenue
         annual_cost = or_count * BENCHMARKS["insights_cost_per_or_per_year"]
 

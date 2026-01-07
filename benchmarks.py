@@ -54,7 +54,7 @@ SCENARIOS = {
     "conservative": {
         # Primary drivers (where retrospective analytics has most impact)
         "block_utilization_improvement_pp": 2,      # percentage points
-        "cancellation_rate_reduction_pp": 0.5,      # percentage points
+        "cancellation_rate_reduction_pct": 15,      # reduce BY 15% of current rate (e.g., 8% → 6.8%)
 
         # Secondary drivers (modest impact from visibility)
         "fcots_improvement_pp": 1,                  # percentage points
@@ -66,7 +66,7 @@ SCENARIOS = {
     },
     "realistic": {
         "block_utilization_improvement_pp": 4,
-        "cancellation_rate_reduction_pp": 1.0,
+        "cancellation_rate_reduction_pct": 25,      # reduce BY 25% of current rate (e.g., 8% → 6%)
         "fcots_improvement_pp": 2,
         "turnover_reduction_min": 2,
         "timeline_months": 9,
@@ -74,7 +74,7 @@ SCENARIOS = {
     },
     "optimistic": {
         "block_utilization_improvement_pp": 6,
-        "cancellation_rate_reduction_pp": 1.5,
+        "cancellation_rate_reduction_pct": 35,      # reduce BY 35% of current rate (e.g., 8% → 5.2%)
         "fcots_improvement_pp": 4,
         "turnover_reduction_min": 3,
         "timeline_months": 6,

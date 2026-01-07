@@ -11,7 +11,7 @@ const API_URL = import.meta.env.VITE_API_URL || ''
 const DEFAULT_INPUTS = {
   or_count: 10,
   or_days_per_year: 250,
-  cases_per_or_per_day: 4.0,
+  annual_cases: 10000,
   or_cost_per_minute: 50,
   revenue_per_case: 2500,
   block_utilization_pct: 55,
@@ -19,7 +19,6 @@ const DEFAULT_INPUTS = {
   fcots_pct: 70,
   median_turnover_minutes: 35,
   cancellation_rate_pct: 8,
-  scheduling_accuracy_pct: 78,
   use_contribution_margin: false,
   contribution_margin_pct: null,
 }

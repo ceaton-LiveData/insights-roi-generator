@@ -39,9 +39,10 @@ def _calculate_single_scenario(
         * assumptions["prime_time_hours_per_or"]
         * inputs.or_days_per_year
     )
-    scheduled_cases_per_year = (
-        inputs.or_count * inputs.cases_per_or_per_day * inputs.or_days_per_year
-    )
+    scheduled_cases_per_year = inputs.annual_cases
+
+    # Derive cases per OR per day for turnover calculations
+    cases_per_or_per_day = inputs.annual_cases / (inputs.or_count * inputs.or_days_per_year)
 
     # ===== PRIMARY DRIVER 1: BLOCK UTILIZATION → UNLOCKED CAPACITY =====
     # When block utilization improves, previously wasted time becomes available
@@ -67,10 +68,15 @@ def _calculate_single_scenario(
 
     # ===== PRIMARY DRIVER 2: CANCELLATION REDUCTION → PROTECTED REVENUE =====
     current_cancel_rate = inputs.cancellation_rate_pct / 100
-    reduction_pp = scenario["cancellation_rate_reduction_pp"]
+    reduction_pct = scenario["cancellation_rate_reduction_pct"]  # e.g., 25% = reduce by 25% of current
 
-    # Calculate cancellations avoided based on percentage point reduction
-    new_cancel_rate = max(0, (inputs.cancellation_rate_pct - reduction_pp)) / 100
+    # Use multiplicative reduction (reduce BY X% of current rate)
+    # with a floor of 2% cancellation rate (best-in-class)
+    MIN_CANCELLATION_RATE = 2.0  # Best-in-class floor
+    reduced_rate = inputs.cancellation_rate_pct * (1 - reduction_pct / 100)
+    new_cancel_rate_pct = max(MIN_CANCELLATION_RATE, reduced_rate)
+    new_cancel_rate = new_cancel_rate_pct / 100
+
     cancellations_avoided = floor(
         scheduled_cases_per_year * (current_cancel_rate - new_cancel_rate)
     )
@@ -91,7 +97,7 @@ def _calculate_single_scenario(
     fcots_minutes_saved_per_day = inputs.or_count * fcots_improvement_pp * 2
 
     # Turnover improvement
-    turnovers_per_or_per_day = max(inputs.cases_per_or_per_day - 1, 0)
+    turnovers_per_or_per_day = max(cases_per_or_per_day - 1, 0)
     turnover_reduction = scenario["turnover_reduction_min"]
     turnover_minutes_saved_per_day = (
         inputs.or_count * turnovers_per_or_per_day * turnover_reduction
@@ -132,7 +138,7 @@ def _calculate_single_scenario(
         prime_time_utilization_pct=inputs.prime_time_utilization_pct,  # Not directly impacted
         fcots_pct=min(100, inputs.fcots_pct + fcots_improvement_pp),
         median_turnover_minutes=max(15, inputs.median_turnover_minutes - turnover_reduction),
-        cancellation_rate_pct=max(0, inputs.cancellation_rate_pct - reduction_pp),
+        cancellation_rate_pct=new_cancel_rate_pct,
     )
 
     return ScenarioResult(
@@ -163,7 +169,7 @@ def _build_inputs_used(inputs: ROIInput) -> dict:
     return {
         "or_count": inputs.or_count,
         "or_days_per_year": inputs.or_days_per_year,
-        "cases_per_or_per_day": inputs.cases_per_or_per_day,
+        "annual_cases": inputs.annual_cases,
         "or_cost_per_minute": inputs.or_cost_per_minute,
         "revenue_per_case": inputs.revenue_per_case,
         "block_utilization_pct": inputs.block_utilization_pct,

@@ -18,7 +18,7 @@ class ROIInput(BaseModel):
     or_days_per_year: int = Field(default=250, gt=0, le=365)
     prime_time_minutes_per_or_per_day: int = Field(default=480, gt=0, le=1440)
     avg_case_total_minutes: int = Field(default=100, gt=0)
-    cases_per_or_per_day: float = Field(default=4.0, gt=0)
+    annual_cases: int = Field(default=10000, gt=0, description="Total surgical cases per year")
 
     # Financial inputs
     or_cost_per_minute: float = Field(..., gt=0, description="OR cost per minute ($)")
@@ -34,7 +34,6 @@ class ROIInput(BaseModel):
     fcots_pct: float = Field(..., ge=0, le=100, description="First Case On-Time Start %")
     median_turnover_minutes: float = Field(..., ge=0, description="Median turnover time in minutes")
     cancellation_rate_pct: float = Field(..., ge=0, le=100, description="Same-day cancellation rate %")
-    scheduling_accuracy_pct: float = Field(..., ge=0, le=100, description="Scheduling accuracy %")
 
     @field_validator("or_cost_per_minute")
     @classmethod

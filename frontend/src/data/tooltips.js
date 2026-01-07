@@ -9,8 +9,7 @@ export const TOOLTIPS = {
   or_cost_per_minute: "Fully-loaded cost per OR minute including staff, overhead, supplies. Range: $36-62/min. Source: JAMA Surgery 2018, Journal of Orthopaedic Business 2022.",
   revenue_per_case: "Average net revenue per surgical case. Varies by specialty ($2,000-$6,400). Source: HST Pathways 2024.",
   or_days_per_year: "Number of days per year your ORs are operational. Typically 250-260 for weekday-only operations.",
-  cases_per_or_per_day: "Average number of surgical cases completed per OR per day. Varies by case mix and specialty.",
-  scheduling_accuracy_pct: "Percentage of cases scheduled within 15 minutes of actual duration. Higher accuracy enables better block management.",
+  annual_cases: "Total number of surgical cases performed per year across all ORs. Available from your Insights Snapshot report.",
 
   // Results tooltips
   timeline_months: "Expected time to achieve full results. Retrospective analytics enables governance conversations which drive behavior change over months, not days.",

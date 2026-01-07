@@ -12,7 +12,7 @@ TOOL_DEFINITIONS = [
             "properties": {
                 "modifications": {
                     "type": "object",
-                    "description": "Key-value pairs of inputs to modify. Valid keys: or_count, or_days_per_year, cases_per_or_per_day, or_cost_per_minute, revenue_per_case, block_utilization_pct, prime_time_utilization_pct, fcots_pct, median_turnover_minutes, cancellation_rate_pct, scheduling_accuracy_pct, use_contribution_margin, contribution_margin_pct",
+                    "description": "Key-value pairs of inputs to modify. Valid keys: or_count, or_days_per_year, annual_cases, or_cost_per_minute, revenue_per_case, block_utilization_pct, prime_time_utilization_pct, fcots_pct, median_turnover_minutes, cancellation_rate_pct, use_contribution_margin, contribution_margin_pct",
                     "additionalProperties": True
                 }
             },
