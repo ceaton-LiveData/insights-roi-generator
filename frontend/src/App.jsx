@@ -4,6 +4,7 @@ import ResultsDisplay from './components/ResultsDisplay'
 import AnalysisDisplay from './components/AnalysisDisplay'
 import HowItWorks from './components/HowItWorks'
 import BenchmarkSources from './components/BenchmarkSources'
+import ChatPanel from './components/ChatPanel'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
 
@@ -29,6 +30,7 @@ function App() {
   const [analysis, setAnalysis] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [chatOpen, setChatOpen] = useState(false)
 
   const handleInputChange = (field, value) => {
     setInputs(prev => ({ ...prev, [field]: value }))
@@ -98,7 +100,7 @@ function App() {
         <p className="subtitle">Calculate the financial impact of OR efficiency improvements</p>
       </header>
 
-      <main className="app-main">
+      <main className={`app-main ${chatOpen ? 'chat-open' : ''}`}>
         <section className="input-section">
           <InputForm
             inputs={inputs}
@@ -136,6 +138,13 @@ function App() {
       <footer className="app-footer">
         <p>LiveData Insights - $7,500/OR/year</p>
       </footer>
+
+      <ChatPanel
+        currentInputs={inputs}
+        currentResults={results}
+        isOpen={chatOpen}
+        onToggle={() => setChatOpen(!chatOpen)}
+      />
     </div>
   )
 }

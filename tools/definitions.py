@@ -1,0 +1,127 @@
+"""
+Tool definitions for the chat agent.
+These define what tools the agent can call and their parameters.
+"""
+
+TOOL_DEFINITIONS = [
+    {
+        "name": "calculate_what_if",
+        "description": "Calculate ROI with modified input values. Use this when the user wants to see what happens if they change one or more inputs (e.g., 'What if we had 15 ORs?' or 'What if utilization improved to 70%?'). Returns all three scenarios with the modified inputs.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "modifications": {
+                    "type": "object",
+                    "description": "Key-value pairs of inputs to modify. Valid keys: or_count, or_days_per_year, cases_per_or_per_day, or_cost_per_minute, revenue_per_case, block_utilization_pct, prime_time_utilization_pct, fcots_pct, median_turnover_minutes, cancellation_rate_pct, scheduling_accuracy_pct, use_contribution_margin, contribution_margin_pct",
+                    "additionalProperties": True
+                }
+            },
+            "required": ["modifications"]
+        }
+    },
+    {
+        "name": "compare_scenarios",
+        "description": "Compare two scenarios side-by-side (e.g., baseline vs what-if, or conservative vs optimistic). Use this when the user wants to understand differences between scenarios.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "scenario_a": {
+                    "type": "string",
+                    "description": "First scenario to compare: 'baseline', 'conservative', 'realistic', or 'optimistic'"
+                },
+                "scenario_b": {
+                    "type": "string",
+                    "description": "Second scenario to compare: 'baseline', 'conservative', 'realistic', or 'optimistic'"
+                }
+            },
+            "required": ["scenario_a", "scenario_b"]
+        }
+    },
+    {
+        "name": "get_current_inputs",
+        "description": "Get the current input values being used in the calculation. Use this when you need to know what values the user has entered.",
+        "input_schema": {
+            "type": "object",
+            "properties": {},
+            "required": []
+        }
+    },
+    {
+        "name": "get_benchmark",
+        "description": "Get industry benchmark information for a specific metric. Use this to provide context on how the user's values compare to industry standards.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "metric": {
+                    "type": "string",
+                    "enum": [
+                        "or_cost_per_minute",
+                        "revenue_per_case",
+                        "block_utilization",
+                        "prime_time_utilization",
+                        "fcots",
+                        "turnover_time",
+                        "cancellation_rate"
+                    ],
+                    "description": "The metric to get benchmark information for"
+                }
+            },
+            "required": ["metric"]
+        }
+    },
+    {
+        "name": "explain_assumption",
+        "description": "Explain a specific assumption used in the ROI calculation. Use this when the user asks why a certain factor is used or how a calculation works.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "assumption": {
+                    "type": "string",
+                    "enum": [
+                        "released_block_fill_rate",
+                        "overtime_capture_rate",
+                        "block_utilization_impact",
+                        "cancellation_impact",
+                        "fcots_impact",
+                        "turnover_impact",
+                        "scenario_differences"
+                    ],
+                    "description": "The assumption to explain"
+                }
+            },
+            "required": ["assumption"]
+        }
+    },
+    {
+        "name": "generate_objection_response",
+        "description": "Generate a response to a specific sales objection. Use this when the user mentions a concern or pushback they've received from a prospect.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "objection": {
+                    "type": "string",
+                    "description": "The objection or concern to address (e.g., 'The ROI seems too high', 'We tried analytics before', 'Our surgeons won't change')"
+                }
+            },
+            "required": ["objection"]
+        }
+    },
+    {
+        "name": "find_biggest_opportunity",
+        "description": "Analyze current inputs to identify which metric improvement would have the biggest ROI impact. Use this when the user asks where to focus or what the biggest opportunity is.",
+        "input_schema": {
+            "type": "object",
+            "properties": {},
+            "required": []
+        }
+    },
+    {
+        "name": "analyze_facility",
+        "description": "Analyze the user's facility based on their entered inputs. Compares their metrics to industry benchmarks and provides facility-specific insights. Use this when the user asks about their facility, how they compare, their strengths/weaknesses, or wants facility-specific commentary.",
+        "input_schema": {
+            "type": "object",
+            "properties": {},
+            "required": []
+        }
+    }
+]

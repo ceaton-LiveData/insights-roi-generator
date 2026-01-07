@@ -23,6 +23,7 @@ AGENT_MODELS = {
     "analyst": "haiku",
     "narrator": "sonnet",
     "advisor": "sonnet",
+    "chat": "haiku",  # Chat agent uses Haiku for cost efficiency
 }
 
 
