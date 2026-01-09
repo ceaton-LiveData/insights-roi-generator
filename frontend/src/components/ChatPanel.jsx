@@ -23,6 +23,15 @@ const AUDIENCE_OPTIONS = [
   { key: 'or_manager', label: 'OR Manager' },
 ]
 
+const FOCUS_AREA_OPTIONS = [
+  { key: 'surgeon_governance', label: 'Surgeon governance & block optimization' },
+  { key: 'cancellations', label: 'Same-day cancellations' },
+  { key: 'fcots', label: 'First case delays / FCOTS' },
+  { key: 'overtime', label: 'Staff overtime & turnover time' },
+  { key: 'executive_visibility', label: 'Executive visibility & reporting' },
+  { key: 'general_efficiency', label: 'General OR efficiency' },
+]
+
 // Get session ID from sessionStorage (created in App.jsx)
 function getSessionId() {
   const STORAGE_KEY = 'roi_session_id'
@@ -49,6 +58,8 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
   const [loading, setLoading] = useState(false)
   const [totalCost, setTotalCost] = useState(0)
   const [showPitchModal, setShowPitchModal] = useState(false)
+  const [pitchStep, setPitchStep] = useState('audience') // 'audience' or 'focus'
+  const [selectedAudience, setSelectedAudience] = useState(null)
   const [pitchLoading, setPitchLoading] = useState(false)
   const messagesEndRef = useRef(null)
 
@@ -115,15 +126,26 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
     }
   }
 
-  const handlePreparePitch = async (audience) => {
+  const handleSelectAudience = (audience) => {
+    setSelectedAudience(audience)
+    setPitchStep('focus')
+  }
+
+  const handlePreparePitch = async (focusArea = null) => {
     setShowPitchModal(false)
+    setPitchStep('audience')
     setPitchLoading(true)
     setLoading(true)
+
+    const audienceLabel = AUDIENCE_OPTIONS.find(a => a.key === selectedAudience)?.label
+    const focusLabel = focusArea ? FOCUS_AREA_OPTIONS.find(f => f.key === focusArea)?.label : null
 
     // Add a system message showing what's happening
     setMessages(prev => [...prev, {
       role: 'user',
-      content: `Prepare my pitch for: ${AUDIENCE_OPTIONS.find(a => a.key === audience)?.label}`
+      content: focusLabel
+        ? `Prepare my pitch for: ${audienceLabel} (Focus: ${focusLabel})`
+        : `Prepare my pitch for: ${audienceLabel}`
     }])
 
     try {
@@ -131,7 +153,8 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
         method: 'POST',
         headers: getSessionHeaders(),
         body: JSON.stringify({
-          audience,
+          audience: selectedAudience,
+          focus_area: focusArea,
           current_inputs: currentInputs,
           current_results: currentResults,
         }),
@@ -150,7 +173,8 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
         content: data.pitch,
         toolsUsed: data.tools_used || [],
         isPitch: true,
-        audienceTitle: data.audience_title
+        audienceTitle: data.audience_title,
+        focusAreaLabel: data.focus_area_label
       }])
 
       // Update total cost
@@ -166,7 +190,14 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
     } finally {
       setPitchLoading(false)
       setLoading(false)
+      setSelectedAudience(null)
     }
+  }
+
+  const handleClosePitchModal = () => {
+    setShowPitchModal(false)
+    setPitchStep('audience')
+    setSelectedAudience(null)
   }
 
   const handleClearChat = () => {
@@ -212,24 +243,58 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
             </div>
           </div>
 
-          {/* Pitch Audience Modal */}
+          {/* Pitch Modal - Two Steps: Audience then Focus Area */}
           {showPitchModal && (
-            <div className="pitch-modal-overlay" onClick={() => setShowPitchModal(false)}>
+            <div className="pitch-modal-overlay" onClick={handleClosePitchModal}>
               <div className="pitch-modal" onClick={e => e.stopPropagation()}>
-                <h4>Who are you pitching to?</h4>
-                <p className="pitch-modal-subtitle">Select your audience for a tailored meeting prep</p>
-                <div className="audience-grid">
-                  {AUDIENCE_OPTIONS.map(({ key, label }) => (
+                {pitchStep === 'audience' ? (
+                  <>
+                    <h4>Who are you pitching to?</h4>
+                    <p className="pitch-modal-subtitle">Select your audience for a tailored meeting prep</p>
+                    <div className="audience-grid">
+                      {AUDIENCE_OPTIONS.map(({ key, label }) => (
+                        <button
+                          key={key}
+                          className="audience-option"
+                          onClick={() => handleSelectAudience(key)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <h4>What's their biggest challenge?</h4>
+                    <p className="pitch-modal-subtitle">
+                      Pitching to: <strong>{AUDIENCE_OPTIONS.find(a => a.key === selectedAudience)?.label}</strong>
+                    </p>
+                    <div className="focus-area-grid">
+                      {FOCUS_AREA_OPTIONS.map(({ key, label }) => (
+                        <button
+                          key={key}
+                          className="focus-area-option"
+                          onClick={() => handlePreparePitch(key)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                     <button
-                      key={key}
-                      className="audience-option"
-                      onClick={() => handlePreparePitch(key)}
+                      className="pitch-modal-skip"
+                      onClick={() => handlePreparePitch(null)}
                     >
-                      {label}
+                      Skip - Generate general pitch
                     </button>
-                  ))}
-                </div>
-                <button className="pitch-modal-cancel" onClick={() => setShowPitchModal(false)}>
+                    <button
+                      className="pitch-modal-back"
+                      onClick={() => setPitchStep('audience')}
+                    >
+                      ← Back to audience
+                    </button>
+                  </>
+                )}
+                <button className="pitch-modal-cancel" onClick={handleClosePitchModal}>
                   Cancel
                 </button>
               </div>
@@ -271,6 +336,9 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
                 {msg.isPitch && (
                   <div className="pitch-header">
                     Meeting Prep: {msg.audienceTitle}
+                    {msg.focusAreaLabel && (
+                      <span className="pitch-focus-label"> • {msg.focusAreaLabel}</span>
+                    )}
                   </div>
                 )}
                 {msg.toolsUsed && msg.toolsUsed.length > 0 && (

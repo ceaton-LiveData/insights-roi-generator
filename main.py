@@ -40,6 +40,7 @@ class ChatResponse(BaseModel):
 
 class PitchRequest(BaseModel):
     audience: str  # cfo, ceo, coo, cno, chief_of_staff, or_manager
+    focus_area: Optional[str] = None  # surgeon_governance, cancellations, fcots, overtime, executive_visibility, general_efficiency
     current_inputs: dict
     current_results: Optional[dict] = None
 
@@ -48,6 +49,8 @@ class PitchResponse(BaseModel):
     pitch: str
     audience: str
     audience_title: str
+    focus_area: Optional[str] = None
+    focus_area_label: Optional[str] = None
     tools_used: list[str]
     token_usage: dict
 
@@ -271,6 +274,12 @@ def get_pitch_audiences():
     return PitchAgent.get_available_audiences()
 
 
+@app.get("/pitch/focus-areas")
+def get_pitch_focus_areas():
+    """Return available focus area options for pitch customization."""
+    return PitchAgent.get_available_focus_areas()
+
+
 @app.post("/pitch", response_model=PitchResponse)
 def prepare_pitch(
     request: PitchRequest,
@@ -297,10 +306,14 @@ def prepare_pitch(
             current_inputs=request.current_inputs,
             current_results=request.current_results,
             tracker=tracker,
+            focus_area=request.focus_area,
         )
 
         audiences = PitchAgent.get_available_audiences()
         audience_title = audiences.get(request.audience, request.audience)
+
+        focus_areas = PitchAgent.get_available_focus_areas()
+        focus_area_label = focus_areas.get(request.focus_area) if request.focus_area else None
 
         response_time_ms = int((time.time() - start_time) * 1000)
 
@@ -312,6 +325,7 @@ def prepare_pitch(
                 "or_count": request.current_inputs.get("or_count"),
                 "block_utilization_pct": request.current_inputs.get("block_utilization_pct"),
                 "cancellation_rate_pct": request.current_inputs.get("cancellation_rate_pct"),
+                "focus_area": request.focus_area,
             },
             tools_used=tools_used,
             response_time_ms=response_time_ms,
@@ -322,6 +336,8 @@ def prepare_pitch(
             pitch=pitch_content,
             audience=request.audience,
             audience_title=audience_title,
+            focus_area=request.focus_area,
+            focus_area_label=focus_area_label,
             tools_used=tools_used,
             token_usage=tracker.get_summary().model_dump(),
         )
@@ -335,7 +351,7 @@ def prepare_pitch(
         UsageLogger.log_endpoint(
             session_id=x_session_id,
             endpoint="/pitch",
-            request_summary={"audience": request.audience},
+            request_summary={"audience": request.audience, "focus_area": request.focus_area},
             response_time_ms=response_time_ms,
             success=False,
             error_message=str(e)
@@ -345,6 +361,7 @@ def prepare_pitch(
             pitch=f"Error preparing pitch: {str(e)}",
             audience=request.audience,
             audience_title=request.audience,
+            focus_area=request.focus_area,
             tools_used=[],
             token_usage={"total_input": 0, "total_output": 0, "cost_usd": 0, "by_agent": {}},
         )

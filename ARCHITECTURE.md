@@ -295,6 +295,147 @@ Analyzes usage data and generates AI-powered insights:
 
 ---
 
+## Planned Enhancements (Next Sprint)
+
+### 1. LiveData Differentiation Messaging
+**Goal**: Explain why Insights beats EHR reports, manual tracking, or competitors.
+
+**Implementation**:
+- Add `differentiation.py` with structured messaging:
+  - Why retrospective analytics enables governance (vs real-time alerts)
+  - Why dedicated surgical BI beats EHR bolt-ons
+  - What manual spreadsheet tracking misses
+- Surface in chat agent when relevant objections arise
+- Include in pitch agent output
+
+**Key Messages**:
+- "EHR reports show what happened. Insights shows why and what to do."
+- "Retrospective scorecards create accountability. Real-time alerts create noise."
+- "Dedicated surgical BI vs general analytics = purpose-built benchmarks"
+
+### 2. Implementation Roadmap Visual
+**Goal**: Show the journey from purchase to ROI realization without screenshots.
+
+**Implementation**:
+- Add React component `ImplementationRoadmap.jsx`
+- Visual timeline showing phases:
+
+```
+Phase 1: Baseline (Weeks 1-4)
+├─ Connect data sources
+├─ Block Utilization Dashboard → Identify underperforming blocks
+└─ Establish baseline metrics
+
+Phase 2: Governance (Months 2-3)
+├─ Surgeon Scorecard → Individual performance visibility
+├─ First governance meeting with data
+└─ Block reallocation conversations begin
+
+Phase 3: Process Improvement (Months 3-6)
+├─ Cancellation Dashboard → Pattern identification
+├─ First Case Dashboard → Delay root causes
+└─ Policy changes based on data
+
+Phase 4: Sustained Performance (Ongoing)
+├─ Executive Summary → Monthly governance reviews
+├─ Automated reporting replaces manual work
+└─ Continuous improvement cycle
+```
+
+- Trigger: Modal/popup accessible from results page
+- Connect each phase to the dashboards that enable it
+
+### 3. Competitive Intelligence Integration
+**Goal**: Handle competitor/EHR objections without token bloat.
+
+**Implementation**:
+- Add `competitive.py` with structured data:
+  ```python
+  COMPETITORS = {
+      "epic_optime": {
+          "name": "Epic OpTime Analytics",
+          "strengths": ["Integrated", "No additional vendor"],
+          "gaps": ["Generic metrics", "No surgical-specific benchmarks", "Limited governance focus"],
+          "differentiators": ["Purpose-built for periop", "Surgeon scorecards", "Governance playbooks"]
+      },
+      "cerner": {...},
+      "manual_spreadsheets": {...}
+  }
+  ```
+- Add tool `get_competitive_response` to chat agent
+- Only load when objection detected (keeps tokens low)
+- Pitch agent pulls relevant differentiators based on audience
+
+**Trigger phrases**: "We already have Epic", "Our EHR does this", "We track this in Excel"
+
+### 4. Pitch Focus Areas
+**Goal**: Tailor pitch to prospect's biggest challenge.
+
+**Implementation**:
+- Add focus area selector in UI before pitch generation:
+  ```
+  What's their biggest challenge?
+  [ ] Surgeon governance & block optimization
+  [ ] Same-day cancellations
+  [ ] First case delays / FCOTS
+  [ ] Staff overtime & turnover time
+  [ ] Executive visibility & reporting
+  [ ] General OR efficiency
+  ```
+- Map each focus to:
+  - Primary dashboard(s)
+  - Key metrics to highlight
+  - Specific talking points
+  - Relevant objections to preempt
+- Update `PitchRequest` model to include `focus_area`
+- Pitch agent uses focus to prioritize content
+
+**Focus Area Mapping**:
+| Focus | Primary Dashboards | Key Metric | Pitch Angle |
+|-------|-------------------|------------|-------------|
+| Surgeon governance | Block Util, Surgeon Scorecard | Block util improvement | "Data-driven conversations" |
+| Cancellations | Cancellation Dashboard | Cancel rate reduction | "Pattern visibility → prevention" |
+| FCOTS | First Case Dashboard | FCOTS % | "Root cause, not blame" |
+| Overtime | Turnover Dashboard | Overtime hours | "Staff satisfaction + cost" |
+| Executive visibility | Executive Summary | All KPIs | "One source of truth" |
+
+### 5. Dashboard Value Explanations
+**Goal**: Explain how each dashboard drives the ROI without showing screenshots.
+
+**Implementation**:
+- Add `dashboard_value.py` with structured content:
+  ```python
+  DASHBOARDS = {
+      "block_utilization": {
+          "name": "Block Utilization Dashboard",
+          "what_it_shows": "Allocated vs actual block time by surgeon, service, day",
+          "governance_action": "Identify blocks to reallocate or release",
+          "typical_finding": "20-30% of blocks consistently underutilized",
+          "roi_connection": "block_utilization_improvement_pp"
+      },
+      ...
+  }
+  ```
+- Chat tool `explain_dashboard` for detailed explanations
+- Roadmap visual references these
+- Pitch agent pulls relevant dashboard explanations
+
+---
+
+## Implementation Priority
+
+| # | Enhancement | Effort | Impact | Dependencies |
+|---|-------------|--------|--------|--------------|
+| 1 | Pitch Focus Areas | Low | High | None |
+| 2 | Dashboard Value Explanations | Low | Medium | None |
+| 3 | LiveData Differentiation | Medium | High | None |
+| 4 | Competitive Intelligence | Medium | High | Differentiation content |
+| 5 | Implementation Roadmap Visual | Medium | Medium | Dashboard explanations |
+
+**Recommended order**: 1 → 2 → 3 → 4 → 5
+
+---
+
 ## Questions for Architecture Discussions
 
 1. **User Authentication**: Should sales reps have accounts? Would help attribute usage.

@@ -20,6 +20,82 @@ load_dotenv(dotenv_path=env_path)
 # Register pitch agent to use Sonnet for better synthesis
 AGENT_MODELS["pitch"] = "sonnet"
 
+# Focus area mapping - what challenge is the prospect most concerned about?
+FOCUS_AREAS = {
+    "surgeon_governance": {
+        "label": "Surgeon governance & block optimization",
+        "primary_dashboards": ["block_utilization", "surgeon_scorecard"],
+        "key_metric": "block_utilization_improvement_pp",
+        "pitch_angle": "Data-driven conversations that transform block management",
+        "talking_points": [
+            "Individual surgeon scorecards create accountability without confrontation",
+            "Block utilization visibility enables fair, data-backed reallocation",
+            "Governance committees can review performance with objective metrics",
+        ],
+        "preempt_objections": ["Surgeon pushback", "Political challenges"],
+    },
+    "cancellations": {
+        "label": "Same-day cancellations",
+        "primary_dashboards": ["cancellations", "scheduling_accuracy"],
+        "key_metric": "cancellation_rate_reduction_pct",
+        "pitch_angle": "Pattern visibility that prevents cancellations before they happen",
+        "talking_points": [
+            "Identify cancellation patterns by surgeon, procedure, day of week",
+            "Root cause analysis shows why cases cancel - not just that they did",
+            "Proactive intervention before patterns become habits",
+        ],
+        "preempt_objections": ["Already track cancellations", "Can't control patient behavior"],
+    },
+    "fcots": {
+        "label": "First case delays / FCOTS",
+        "primary_dashboards": ["first_case", "case_delays"],
+        "key_metric": "fcots_improvement_pp",
+        "pitch_angle": "Root cause visibility that fixes delays without finger-pointing",
+        "talking_points": [
+            "Break down delays by cause: patient, surgeon, anesthesia, nursing, facility",
+            "Identify which surgeons and teams need coaching vs. systemic issues",
+            "Track improvement over time with accountability",
+        ],
+        "preempt_objections": ["Surgeons will blame others", "We know why we're late"],
+    },
+    "overtime": {
+        "label": "Staff overtime & turnover time",
+        "primary_dashboards": ["turnover", "or_utilization"],
+        "key_metric": "turnover_reduction_min",
+        "pitch_angle": "Visibility that reduces overtime and improves staff satisfaction",
+        "talking_points": [
+            "Turnover benchmarking by procedure type shows realistic targets",
+            "Identify which teams consistently run over vs. systemic scheduling issues",
+            "Quantify overtime costs and track reduction over time",
+        ],
+        "preempt_objections": ["Turnover varies by procedure", "Staff are already stretched"],
+    },
+    "executive_visibility": {
+        "label": "Executive visibility & reporting",
+        "primary_dashboards": ["executive_summary", "automated_reporting"],
+        "key_metric": "reporting_automation",
+        "pitch_angle": "One source of truth that replaces manual reporting",
+        "talking_points": [
+            "Replace hours of manual spreadsheet work with automated dashboards",
+            "Executives get consistent metrics across all ORs",
+            "Monthly board reports generated in minutes, not days",
+        ],
+        "preempt_objections": ["Already have reports", "Another system to check"],
+    },
+    "general_efficiency": {
+        "label": "General OR efficiency",
+        "primary_dashboards": ["or_utilization", "block_utilization", "executive_summary"],
+        "key_metric": "overall_improvement",
+        "pitch_angle": "Comprehensive analytics that drive continuous improvement",
+        "talking_points": [
+            "Holistic view of OR performance across all key metrics",
+            "Benchmarking against industry standards and peer facilities",
+            "Prioritize improvement initiatives based on data, not gut feel",
+        ],
+        "preempt_objections": ["Too much data", "Where do we start"],
+    },
+}
+
 # Audience-specific focus areas
 AUDIENCE_PROFILES = {
     "cfo": {
@@ -78,10 +154,12 @@ def _build_pitch_prompt(
     facility_data: dict,
     opportunity_data: dict,
     roi_data: dict,
-    dashboard_guidance: dict | None = None
+    dashboard_guidance: dict | None = None,
+    focus_area: str | None = None
 ) -> str:
     """Build the prompt for generating the pitch."""
     profile = AUDIENCE_PROFILES.get(audience, AUDIENCE_PROFILES["cfo"])
+    focus = FOCUS_AREAS.get(focus_area) if focus_area else None
 
     # Build dashboard guidance section if available
     dashboard_section = ""
@@ -97,13 +175,24 @@ def _build_pitch_prompt(
 - Example conversation: {playbook.get('conversations_enabled', ['N/A'])[0]}
 """
 
+    # Build focus area section if provided
+    focus_section = ""
+    if focus:
+        focus_section = f"""
+PROSPECT'S PRIMARY CHALLENGE: {focus['label']}
+Pitch angle: {focus['pitch_angle']}
+Key talking points for this challenge:
+- {chr(10).join('- ' + tp for tp in focus['talking_points'])}
+Objections to preempt: {', '.join(focus['preempt_objections'])}
+"""
+
     return f"""You are preparing a sales pitch for LiveData Insights ($7,500/OR/year surgical analytics platform).
 
 AUDIENCE: {profile['title']}
 Their focus: {profile['focus']}
 Tone to use: {profile['tone']}
 Likely objections: {', '.join(profile['objections'])}
-
+{focus_section}
 FACILITY DATA:
 {json.dumps(facility_data, indent=2)}
 
@@ -116,19 +205,19 @@ ROI CALCULATION:
 Generate a MEETING PREP CHEAT SHEET with these sections:
 
 ## Opening Hook
-One sentence that will grab this {profile['title']}'s attention based on their specific numbers.
+One sentence that will grab this {profile['title']}'s attention based on their specific numbers.{' Focus on their primary challenge: ' + focus['label'] + '.' if focus else ''}
 
 ## Key Points (3 bullets)
-The 3 most compelling points for this audience, with specific numbers from their data.
+The 3 most compelling points for this audience, with specific numbers from their data.{' Lead with points related to ' + focus['label'] + '.' if focus else ''}
 
 ## How Insights Delivers This Value
-For this audience, explain HOW the dashboards help achieve these results. Reference specific dashboards and the conversations/actions they enable. This should NOT be generic - use the dashboard guidance provided above.
+For this audience, explain HOW the dashboards help achieve these results. Reference specific dashboards and the conversations/actions they enable. This should NOT be generic - use the dashboard guidance provided above.{' Emphasize dashboards that address ' + focus['label'] + '.' if focus else ''}
 
 ## The Ask
 What you're asking for in this meeting (next steps).
 
 ## Objection Responses
-For each likely objection, a 1-2 sentence response using their specific data.
+For each likely objection, a 1-2 sentence response using their specific data.{' Include responses to: ' + ', '.join(focus['preempt_objections']) + '.' if focus else ''}
 
 ## Numbers to Remember
 The 3-4 key numbers to have ready (formatted for easy reference).
@@ -153,6 +242,7 @@ class PitchAgent:
         current_inputs: dict,
         current_results: dict | None,
         tracker: TokenTracker,
+        focus_area: str | None = None,
     ) -> tuple[str, list[str]]:
         """
         Autonomously prepare a pitch for the specified audience.
@@ -162,11 +252,15 @@ class PitchAgent:
             current_inputs: Current ROI input values
             current_results: Current calculation results
             tracker: Token usage tracker
+            focus_area: Optional focus area key (surgeon_governance, cancellations, etc.)
 
         Returns:
             Tuple of (pitch_content, tools_used)
         """
         tools_used = []
+
+        # Get focus area config if provided
+        focus_config = FOCUS_AREAS.get(focus_area) if focus_area else None
 
         # Step 1: Analyze the facility
         facility_data = execute_tool("analyze_facility", {}, current_inputs)
@@ -213,10 +307,22 @@ class PitchAgent:
                 "annual_benefit": realistic.annual_benefit,
             }
 
-        # Step 4: Get dashboard guidance for audience-relevant dashboards
+        # Step 4: Get dashboard guidance - prioritize focus area dashboards if provided
         profile = AUDIENCE_PROFILES.get(audience, AUDIENCE_PROFILES["cfo"])
         dashboard_guidance = {}
-        for dashboard_key in profile.get("relevant_dashboards", [])[:3]:  # Top 3 dashboards
+
+        # Determine which dashboards to fetch - focus area takes priority
+        if focus_config:
+            # Start with focus area dashboards, then add audience dashboards (deduped)
+            dashboards_to_fetch = list(focus_config.get("primary_dashboards", []))
+            for d in profile.get("relevant_dashboards", []):
+                if d not in dashboards_to_fetch:
+                    dashboards_to_fetch.append(d)
+            dashboards_to_fetch = dashboards_to_fetch[:4]  # Top 4 for more context
+        else:
+            dashboards_to_fetch = profile.get("relevant_dashboards", [])[:3]
+
+        for dashboard_key in dashboards_to_fetch:
             guidance = execute_tool(
                 "get_dashboard_guidance",
                 {"dashboard": dashboard_key},
@@ -225,9 +331,17 @@ class PitchAgent:
             dashboard_guidance[dashboard_key] = guidance
             tools_used.append("get_dashboard_guidance")
 
-        # Step 5: Generate audience-specific objection responses
+        # Step 5: Generate objection responses - include focus area objections
         objection_responses = {}
-        for objection in profile["objections"][:2]:  # Top 2 objections
+        objections_to_handle = list(profile["objections"][:2])  # Start with audience objections
+        if focus_config:
+            # Add focus-area specific objections
+            for obj in focus_config.get("preempt_objections", []):
+                if obj not in objections_to_handle:
+                    objections_to_handle.append(obj)
+            objections_to_handle = objections_to_handle[:4]  # Cap at 4
+
+        for objection in objections_to_handle:
             response = execute_tool(
                 "generate_objection_response",
                 {"objection": objection},
@@ -237,7 +351,10 @@ class PitchAgent:
             tools_used.append("generate_objection_response")
 
         # Step 6: Synthesize into pitch using LLM
-        prompt = _build_pitch_prompt(audience, facility_data, opportunity_data, roi_data, dashboard_guidance)
+        prompt = _build_pitch_prompt(
+            audience, facility_data, opportunity_data, roi_data,
+            dashboard_guidance, focus_area
+        )
 
         response = self.client.messages.create(
             model=self.model_id,
@@ -259,3 +376,8 @@ class PitchAgent:
     def get_available_audiences() -> dict:
         """Return available audience options."""
         return {key: profile["title"] for key, profile in AUDIENCE_PROFILES.items()}
+
+    @staticmethod
+    def get_available_focus_areas() -> dict:
+        """Return available focus area options."""
+        return {key: area["label"] for key, area in FOCUS_AREAS.items()}
