@@ -10,6 +10,7 @@ from agents.advisor import AdvisorAgent
 from agents.chat_agent import ChatAgent
 from agents.narrator import NarratorAgent
 from agents.pitch_agent import PitchAgent
+from agents.review_agent import ReviewAgent
 from benchmarks import BENCHMARKS
 from calculator import calculate_roi
 from database import init_database, UsageLogger
@@ -347,6 +348,57 @@ def prepare_pitch(
             tools_used=[],
             token_usage={"total_input": 0, "total_output": 0, "cost_usd": 0, "by_agent": {}},
         )
+
+
+@app.get("/review/daily")
+def get_daily_review():
+    """
+    Generate a daily usage report with AI-powered insights.
+    Analyzes yesterday's usage data and identifies patterns, gaps, and opportunities.
+    """
+    try:
+        tracker = TokenTracker()
+        review_agent = ReviewAgent()
+        report = review_agent.generate_daily_report(tracker)
+        report["token_usage"] = tracker.get_summary().model_dump()
+        return report
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return {"error": str(e)}
+
+
+@app.get("/review/weekly")
+def get_weekly_review():
+    """
+    Generate a weekly usage report with AI-powered insights.
+    Analyzes the past 7 days of usage data.
+    """
+    try:
+        tracker = TokenTracker()
+        review_agent = ReviewAgent()
+        report = review_agent.generate_weekly_report(tracker)
+        report["token_usage"] = tracker.get_summary().model_dump()
+        return report
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return {"error": str(e)}
+
+
+@app.get("/review/stats")
+def get_usage_stats(days: int = 1):
+    """
+    Get raw usage statistics without AI analysis.
+    Use ?days=7 for weekly stats, ?days=30 for monthly, etc.
+    """
+    try:
+        review_agent = ReviewAgent()
+        return review_agent.get_daily_stats(days_back=days)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return {"error": str(e)}
 
 
 if __name__ == "__main__":
