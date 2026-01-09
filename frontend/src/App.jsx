@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import InputForm from './components/InputForm'
 import ROIGraph from './components/ROIGraph'
 import ResultsDisplay from './components/ResultsDisplay'
@@ -30,6 +30,26 @@ const DEFAULT_INPUTS = {
   benefit_retention_pct: 80,
 }
 
+// Generate or retrieve session ID for usage tracking
+function getSessionId() {
+  const STORAGE_KEY = 'roi_session_id'
+  let sessionId = sessionStorage.getItem(STORAGE_KEY)
+  if (!sessionId) {
+    // Generate a unique session ID
+    sessionId = `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`
+    sessionStorage.setItem(STORAGE_KEY, sessionId)
+  }
+  return sessionId
+}
+
+// Helper to add session headers to fetch requests
+function getSessionHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    'X-Session-ID': getSessionId(),
+  }
+}
+
 function App() {
   const [inputs, setInputs] = useState(DEFAULT_INPUTS)
   const [results, setResults] = useState(null)
@@ -37,6 +57,11 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [chatOpen, setChatOpen] = useState(false)
+
+  // Initialize session ID on mount
+  useEffect(() => {
+    getSessionId()
+  }, [])
 
   const handleInputChange = (field, value) => {
     setInputs(prev => ({ ...prev, [field]: value }))
@@ -48,7 +73,7 @@ function App() {
     try {
       const response = await fetch(`${API_URL}/calculate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getSessionHeaders(),
         body: JSON.stringify(inputs),
       })
       if (!response.ok) {
@@ -71,7 +96,7 @@ function App() {
     try {
       const response = await fetch(`${API_URL}/analyze`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getSessionHeaders(),
         body: JSON.stringify(inputs),
       })
       if (!response.ok) {

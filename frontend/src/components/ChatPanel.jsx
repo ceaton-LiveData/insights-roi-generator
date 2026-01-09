@@ -23,6 +23,25 @@ const AUDIENCE_OPTIONS = [
   { key: 'or_manager', label: 'OR Manager' },
 ]
 
+// Get session ID from sessionStorage (created in App.jsx)
+function getSessionId() {
+  const STORAGE_KEY = 'roi_session_id'
+  let sessionId = sessionStorage.getItem(STORAGE_KEY)
+  if (!sessionId) {
+    sessionId = `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`
+    sessionStorage.setItem(STORAGE_KEY, sessionId)
+  }
+  return sessionId
+}
+
+// Helper to add session headers to fetch requests
+function getSessionHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    'X-Session-ID': getSessionId(),
+  }
+}
+
 function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
   const [messages, setMessages] = useState([])
   const [conversationHistory, setConversationHistory] = useState([])
@@ -55,7 +74,7 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
     try {
       const response = await fetch(`${API_URL}/chat`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getSessionHeaders(),
         body: JSON.stringify({
           message: userMessage,
           conversation_history: conversationHistory,
@@ -110,7 +129,7 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
     try {
       const response = await fetch(`${API_URL}/pitch`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getSessionHeaders(),
         body: JSON.stringify({
           audience,
           current_inputs: currentInputs,

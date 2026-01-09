@@ -1,6 +1,7 @@
+import time
 from typing import Optional
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -11,6 +12,7 @@ from agents.narrator import NarratorAgent
 from agents.pitch_agent import PitchAgent
 from benchmarks import BENCHMARKS
 from calculator import calculate_roi
+from database import init_database, UsageLogger
 from schemas import CalculateResponse, ROIInput
 from token_tracker import TokenTracker
 
@@ -69,18 +71,50 @@ app.add_middleware(
 )
 
 
+@app.on_event("startup")
+async def startup_event():
+    """Initialize database on startup."""
+    init_database()
+
+
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
 
 
 @app.post("/calculate", response_model=CalculateResponse)
-def calculate(inputs: ROIInput):
+def calculate(
+    inputs: ROIInput,
+    x_session_id: Optional[str] = Header(None),
+    user_agent: Optional[str] = Header(None)
+):
     """
     Calculate ROI for all 3 scenarios.
     Pure math - no LLM calls - instant response.
     """
-    return calculate_roi(inputs)
+    start_time = time.time()
+
+    # Update session activity
+    if x_session_id:
+        UsageLogger.log_session(x_session_id, user_agent=user_agent)
+
+    result = calculate_roi(inputs)
+
+    # Log the calculation
+    response_time_ms = int((time.time() - start_time) * 1000)
+    realistic = result.scenarios.get("realistic")
+    results_summary = {
+        "realistic_net_benefit": realistic.net_benefit if realistic else 0,
+        "realistic_roi_percent": realistic.roi_percent if realistic else 0,
+    }
+    UsageLogger.log_calculate(
+        session_id=x_session_id,
+        inputs=inputs.model_dump(),
+        results_summary=results_summary,
+        response_time_ms=response_time_ms
+    )
+
+    return result
 
 
 @app.get("/benchmarks")
@@ -90,11 +124,21 @@ def get_benchmarks():
 
 
 @app.post("/analyze")
-def analyze(inputs: ROIInput):
+def analyze(
+    inputs: ROIInput,
+    x_session_id: Optional[str] = Header(None),
+    user_agent: Optional[str] = Header(None)
+):
     """
     Run ROI calculation + 3 agents for full analysis.
     Returns narrative, talking points, and token usage.
     """
+    start_time = time.time()
+
+    # Update session activity
+    if x_session_id:
+        UsageLogger.log_session(x_session_id, user_agent=user_agent)
+
     tracker = TokenTracker()
 
     calc_result = calculate_roi(inputs)
@@ -112,6 +156,19 @@ def analyze(inputs: ROIInput):
     narrative = narrator.narrate(inputs_dict, recommended, scenario_results, tracker)
     advice = advisor.advise(inputs_dict, recommended, scenario_results, analysis, tracker)
 
+    response_time_ms = int((time.time() - start_time) * 1000)
+
+    # Log the analyze request
+    UsageLogger.log_endpoint(
+        session_id=x_session_id,
+        endpoint="/analyze",
+        request_summary={
+            "or_count": inputs.or_count,
+            "recommended_scenario": recommended
+        },
+        response_time_ms=response_time_ms
+    )
+
     return {
         "scenarios": calc_result.scenarios,
         "inputs_used": calc_result.inputs_used,
@@ -127,11 +184,21 @@ def analyze(inputs: ROIInput):
 
 
 @app.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest):
+def chat(
+    request: ChatRequest,
+    x_session_id: Optional[str] = Header(None),
+    user_agent: Optional[str] = Header(None)
+):
     """
     Conversational chat endpoint with tool-calling agent.
     Handles what-if questions, objection responses, and ROI exploration.
     """
+    start_time = time.time()
+
+    # Update session activity
+    if x_session_id:
+        UsageLogger.log_session(x_session_id, user_agent=user_agent)
+
     try:
         tracker = TokenTracker()
         chat_agent = ChatAgent()
@@ -150,6 +217,23 @@ def chat(request: ChatRequest):
         # Convert history back to ChatMessage format
         history_response = [ChatMessage(role=msg["role"], content=msg["content"]) for msg in updated_history]
 
+        response_time_ms = int((time.time() - start_time) * 1000)
+
+        # Log the chat interaction
+        UsageLogger.log_chat(
+            session_id=x_session_id,
+            user_message=request.message,
+            agent_response=response_text,
+            tools_used=tools_used,
+            response_time_ms=response_time_ms,
+            token_usage=tracker.get_summary().model_dump(),
+            facility_profile={
+                "or_count": request.current_inputs.get("or_count"),
+                "block_utilization_pct": request.current_inputs.get("block_utilization_pct"),
+                "cancellation_rate_pct": request.current_inputs.get("cancellation_rate_pct"),
+            }
+        )
+
         return ChatResponse(
             response=response_text,
             conversation_history=history_response,
@@ -159,6 +243,19 @@ def chat(request: ChatRequest):
     except Exception as e:
         import traceback
         traceback.print_exc()
+
+        response_time_ms = int((time.time() - start_time) * 1000)
+
+        # Log the error
+        UsageLogger.log_endpoint(
+            session_id=x_session_id,
+            endpoint="/chat",
+            request_summary={"message_preview": request.message[:100]},
+            response_time_ms=response_time_ms,
+            success=False,
+            error_message=str(e)
+        )
+
         # Return error as a response rather than crashing
         return ChatResponse(
             response=f"Sorry, I encountered an error: {str(e)}",
@@ -174,12 +271,22 @@ def get_pitch_audiences():
 
 
 @app.post("/pitch", response_model=PitchResponse)
-def prepare_pitch(request: PitchRequest):
+def prepare_pitch(
+    request: PitchRequest,
+    x_session_id: Optional[str] = Header(None),
+    user_agent: Optional[str] = Header(None)
+):
     """
     Prepare an audience-specific pitch using agentic workflow.
     Autonomously gathers facility data, opportunities, and objection responses,
     then synthesizes into a meeting prep cheat sheet.
     """
+    start_time = time.time()
+
+    # Update session activity
+    if x_session_id:
+        UsageLogger.log_session(x_session_id, user_agent=user_agent)
+
     try:
         tracker = TokenTracker()
         pitch_agent = PitchAgent()
@@ -194,6 +301,22 @@ def prepare_pitch(request: PitchRequest):
         audiences = PitchAgent.get_available_audiences()
         audience_title = audiences.get(request.audience, request.audience)
 
+        response_time_ms = int((time.time() - start_time) * 1000)
+
+        # Log the pitch request
+        UsageLogger.log_pitch(
+            session_id=x_session_id,
+            audience=request.audience,
+            facility_profile={
+                "or_count": request.current_inputs.get("or_count"),
+                "block_utilization_pct": request.current_inputs.get("block_utilization_pct"),
+                "cancellation_rate_pct": request.current_inputs.get("cancellation_rate_pct"),
+            },
+            tools_used=tools_used,
+            response_time_ms=response_time_ms,
+            token_usage=tracker.get_summary().model_dump()
+        )
+
         return PitchResponse(
             pitch=pitch_content,
             audience=request.audience,
@@ -204,6 +327,19 @@ def prepare_pitch(request: PitchRequest):
     except Exception as e:
         import traceback
         traceback.print_exc()
+
+        response_time_ms = int((time.time() - start_time) * 1000)
+
+        # Log the error
+        UsageLogger.log_endpoint(
+            session_id=x_session_id,
+            endpoint="/pitch",
+            request_summary={"audience": request.audience},
+            response_time_ms=response_time_ms,
+            success=False,
+            error_message=str(e)
+        )
+
         return PitchResponse(
             pitch=f"Error preparing pitch: {str(e)}",
             audience=request.audience,

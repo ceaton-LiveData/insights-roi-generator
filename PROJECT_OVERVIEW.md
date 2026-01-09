@@ -1,0 +1,194 @@
+# LiveData Insights ROI Generator
+
+## What Is This?
+
+An interactive ROI calculator that helps sales teams demonstrate the financial value of LiveData Insights ($7,500/OR/year surgical analytics platform) to healthcare facilities. Users enter their facility's operational metrics and receive detailed ROI projections across three scenarios.
+
+## Who Is It For?
+
+- **Sales Representatives**: Generate customer-specific ROI projections and meeting prep materials
+- **Sales Engineers**: Answer technical questions about assumptions and calculations
+- **Product Managers**: Understand how value is quantified and communicated
+- **Executives**: Review the ROI methodology and value drivers
+
+## Key Features
+
+### 1. Instant ROI Calculation
+Enter facility metrics and get immediate ROI projections without any AI processing. Pure math, instant response.
+
+**Input Metrics:**
+- Operating rooms count
+- Annual case volume
+- Current block utilization, OR utilization, FCOTS, turnover times
+- Same-day cancellation rate
+- OR cost per minute, revenue per case
+- Manual reporting hours (for FTE savings)
+
+**Output (3 Scenarios):**
+| Scenario | Adoption Level | Timeline |
+|----------|---------------|----------|
+| Conservative | Minimal governance engagement | 12 months |
+| Realistic | Active scorecard reviews | 9 months |
+| Optimistic | Strong exec sponsorship | 6 months |
+
+### 2. ROI Graph with Lifetime Value
+Visual chart showing cumulative net benefit over the contract term (1-10 years). Includes break-even points for each scenario and accounts for benefit retention in subsequent years.
+
+### 3. Scenario Assumptions Transparency
+Each scenario card shows the improvement assumptions being used:
+- Block utilization improvement (pp)
+- Cancellation rate reduction (%)
+- FCOTS improvement (pp)
+- Turnover reduction (minutes)
+
+When the calculator applies scaling or caps (e.g., facility already has high performance), it shows both the base assumption and the adjusted value with explanatory notes.
+
+### 4. AI-Powered Analysis
+Click "Analyze" to get:
+- Input quality assessment (good/warning/poor)
+- Recommended scenario based on facility profile
+- Customer-facing narrative
+- Sales talking points
+- Objection responses
+
+### 5. Conversational Chat Agent
+Slide-out chat panel for natural language interaction:
+- "What if we had 15 ORs instead of 10?"
+- "How does our cancellation rate compare to benchmark?"
+- "What's the biggest opportunity for this facility?"
+- "How do I improve block utilization?"
+
+### 6. Pitch Preparation
+Generate audience-specific meeting prep for:
+- CFO (financial ROI focus)
+- CEO (strategic value)
+- COO (operational efficiency)
+- CNO (staff workflow, overtime)
+- Chief of Staff/CMO (surgeon engagement)
+- OR Manager (daily operations)
+
+## How the Math Works
+
+### Primary Value Drivers
+
+**1. Block Utilization Improvement → Unlocked Capacity**
+- When block utilization improves, previously wasted time becomes available
+- Only 15% of unlocked time converts to actual cases (conservative fill rate)
+- Accounts for scheduling friction, slot constraints, surgeon availability
+
+**2. Cancellation Reduction → Protected Revenue**
+- Reduces same-day cancellations through pattern visibility
+- Uses multiplicative reduction (reduce BY X% of current rate)
+- Floor of 2% cancellation rate (best-in-class)
+
+### Secondary Value Drivers
+
+**3. FCOTS + Turnover → Overtime Savings**
+- Modest overtime reduction from improved on-time starts and faster turnovers
+- Only captures overtime portion (not all time savings)
+- Conservative 15% overtime capture rate
+
+**4. Reporting Automation → FTE Savings**
+- Replaces manual reporting hours with automated dashboards
+- Based on hours/week and hourly cost inputs
+
+### Edge Case Handling
+
+The calculator automatically adjusts projections for:
+
+| Scenario | Adjustment |
+|----------|------------|
+| High OR util + Low block util | Discounts capacity value (already backfilling well) |
+| Block util > 75% | Diminishing returns, caps at 85% |
+| FCOTS > 85% | Scales down FCOTS savings |
+| Turnover < 30 min | Scales down turnover savings |
+| Cancellation < 4% | Limited improvement room |
+| Cancellation > 12% | Systemic issues flag |
+
+## Architecture Overview
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    React Frontend                           │
+│  InputForm → ROIGraph → ResultsDisplay → ChatPanel          │
+└─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    FastAPI Backend                          │
+├─────────────────────────────────────────────────────────────┤
+│  /calculate   │ Pure Python math, instant response          │
+│  /analyze     │ ROI + 3 LLM agents (analyst, narrator,      │
+│               │ advisor)                                    │
+│  /chat        │ Tool-calling agent with 9 tools             │
+│  /pitch       │ Audience-specific pitch generator           │
+└─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
+│                 Anthropic Claude API                        │
+│  Haiku for chat (cost-efficient)                            │
+│  Sonnet for analysis/pitch (higher quality)                 │
+└─────────────────────────────────────────────────────────────┘
+```
+
+## Key Files
+
+| File | Purpose |
+|------|---------|
+| `calculator.py` | All ROI math, edge case handling, assumption transparency |
+| `schemas.py` | Pydantic models for input/output validation |
+| `benchmarks.py` | Industry benchmarks with source citations |
+| `main.py` | FastAPI endpoints |
+| `agents/chat_agent.py` | Conversational agent with tool calling |
+| `agents/pitch_agent.py` | Audience-specific pitch generation |
+| `tools/executor.py` | Tool implementations (what-if, analyze, guidance) |
+| `tools/definitions.py` | Tool schemas for Claude |
+
+## Industry Benchmarks Used
+
+| Metric | Target | Source |
+|--------|--------|--------|
+| OR Cost/Minute | $36-62 | JAMA Surgery 2018 |
+| Prime Time Utilization | 85% | Surgical Directions |
+| FCOTS | 90% | Plante Moran |
+| Turnover Time | 25 min | 31-hospital benchmark study |
+| Cancellation Rate | 5% | OR Manager |
+| Revenue/Case | $2,000-5,000 | HST Pathways 2024 |
+
+## Running the Application
+
+### Backend
+```bash
+cd insights-roi-generator
+pip install -r requirements.txt
+python main.py  # Runs on port 8100
+```
+
+### Frontend
+```bash
+cd frontend
+npm install
+npm run dev  # Runs on port 5173
+```
+
+### Environment Variables
+```
+ANTHROPIC_API_KEY=your-api-key
+```
+
+## Token Usage
+
+The chat agent uses Claude Haiku for cost efficiency. Typical costs:
+- Chat interaction: ~$0.0001-0.0005 per message
+- Full analysis: ~$0.01-0.02 per run
+- Pitch generation: ~$0.005-0.01 per pitch
+
+## Future Enhancement Ideas
+
+1. **PDF Export**: Generate downloadable ROI reports
+2. **CRM Integration**: Push ROI data to Salesforce
+3. **Historical Tracking**: Compare ROI projections over time
+4. **Multi-facility**: Aggregate ROI across health systems
+5. **Scenario Saving**: Save and share custom scenarios
+6. **Benchmark Updates**: Admin interface for updating industry benchmarks
