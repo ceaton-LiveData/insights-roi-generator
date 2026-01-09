@@ -161,11 +161,6 @@ function App() {
             </section>
 
             <section className="results-section">
-              <ResultsDisplay
-                results={results}
-                recommendedScenario={analysis?.recommended_scenario}
-                contractYears={inputs.contract_length_years}
-              />
               <div className="results-actions">
                 <button
                   className="btn-roadmap"
@@ -175,6 +170,11 @@ function App() {
                   View Implementation Roadmap
                 </button>
               </div>
+              <ResultsDisplay
+                results={results}
+                recommendedScenario={analysis?.recommended_scenario}
+                contractYears={inputs.contract_length_years}
+              />
             </section>
           </>
         )}
