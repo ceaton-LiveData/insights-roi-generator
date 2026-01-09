@@ -107,7 +107,17 @@ function renderMarkdown(text) {
       continue
     }
 
-    // Headers (## Header)
+    // Headers (# Header or ## Header)
+    if (trimmed.startsWith('# ') && !trimmed.startsWith('## ')) {
+      flushList()
+      elements.push(
+        <h2 key={`h2-${keyIndex++}`} className="pitch-main-header">
+          {trimmed.substring(2)}
+        </h2>
+      )
+      continue
+    }
+
     if (trimmed.startsWith('## ')) {
       flushList()
       elements.push(
@@ -118,9 +128,10 @@ function renderMarkdown(text) {
       continue
     }
 
-    // Bullet points (- item or * item)
-    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-      currentList.push(trimmed.substring(2))
+    // Bullet points (- item, * item, or • item)
+    if (trimmed.startsWith('- ') || trimmed.startsWith('* ') || trimmed.startsWith('• ')) {
+      const bulletContent = trimmed.startsWith('• ') ? trimmed.substring(2) : trimmed.substring(2)
+      currentList.push(bulletContent)
       continue
     }
 

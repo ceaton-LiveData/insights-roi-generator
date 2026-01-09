@@ -1148,6 +1148,17 @@ body {
   white-space: normal;
 }
 
+.pitch-main-header {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #276749;
+  margin: 0 0 0.75rem 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #9ae6b4;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
 .pitch-section-header {
   font-size: 0.9rem;
   font-weight: 700;
@@ -1159,6 +1170,10 @@ body {
 
 .pitch-section-header:first-child {
   margin-top: 0;
+}
+
+.pitch-main-header + .pitch-section-header {
+  margin-top: 0.5rem;
 }
 
 .pitch-paragraph {
