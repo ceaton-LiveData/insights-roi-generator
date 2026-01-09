@@ -51,6 +51,8 @@ def execute_tool(tool_name: str, tool_input: dict, current_inputs: dict) -> dict
         return _analyze_facility(current_inputs)
     elif tool_name == "get_dashboard_guidance":
         return execute_get_dashboard_guidance(tool_input)
+    elif tool_name == "explain_how_insights_helps":
+        return _explain_how_insights_helps(tool_input)
     else:
         return {"error": f"Unknown tool: {tool_name}"}
 
@@ -1075,4 +1077,181 @@ def execute_get_dashboard_guidance(tool_input: dict) -> dict:
         "dashboard": dashboard,
         "guidance": "\n".join(guidance_parts),
         "playbook": playbook
+    }
+
+
+# ============================================================
+# HOW INSIGHTS HELPS - Maps improvement goals to dashboards
+# ============================================================
+
+IMPROVEMENT_GOAL_MAPPING = {
+    "block_utilization": {
+        "goal": "Improve Block Utilization & Unlock Capacity",
+        "roi_connection": "This is the PRIMARY value driver - unlocking capacity generates new case revenue.",
+        "how_insights_helps": "Insights provides visibility into which blocks are underutilized, by whom, and by how much. This data enables governance conversations that were previously impossible without hours of manual analysis.",
+        "key_dashboards": ["block_utilization", "surgeon_scorecard"],
+        "mechanism": [
+            "1. Block Utilization Dashboard shows exactly which surgeon blocks are underused",
+            "2. Data enables fair, objective governance conversations in block committees",
+            "3. Surgeons can see their own utilization compared to peers",
+            "4. Underused blocks can be right-sized or reallocated to surgeons who need capacity",
+            "5. Released blocks become available for waitlist cases and new surgeons"
+        ],
+        "typical_improvement": "4-6 percentage points improvement in 6-9 months with active governance",
+        "key_insight": "The value isn't in the dashboard itself - it's in the conversations and decisions the data enables."
+    },
+    "cancellations": {
+        "goal": "Reduce Same-Day Cancellations",
+        "roi_connection": "Each avoided cancellation protects scheduled revenue and reduces wasted OR time.",
+        "how_insights_helps": "Insights reveals cancellation patterns by surgeon, reason, day of week, and timing. This visibility enables targeted interventions instead of generic process changes.",
+        "key_dashboards": ["cancellations", "scheduling_accuracy"],
+        "mechanism": [
+            "1. Cancellation Dashboard shows patterns: which surgeons, which reasons, when",
+            "2. Identify root causes: Are cancellations due to patient issues? Pre-op gaps? Scheduling?",
+            "3. Target interventions to the actual problems (not generic 'reduce cancellations' initiatives)",
+            "4. Track which interventions work and which don't",
+            "5. Hold teams accountable with objective data"
+        ],
+        "typical_improvement": "15-25% reduction in preventable cancellations within 3-6 months",
+        "key_insight": "Most cancellations have patterns. Once you can see the patterns, you can break them."
+    },
+    "first_case_starts": {
+        "goal": "Improve First Case On-Time Starts (FCOTS)",
+        "roi_connection": "Late first cases cascade through the day, causing overtime and reducing throughput.",
+        "how_insights_helps": "Insights tracks FCOTS by surgeon, OR, day, and delay reason. This enables root cause analysis instead of blame games.",
+        "key_dashboards": ["first_case", "case_delays"],
+        "mechanism": [
+            "1. First Case Dashboard shows who starts late, how often, and why",
+            "2. Delay reasons are categorized: patient, surgeon, anesthesia, room setup, etc.",
+            "3. Identify systemic issues vs. individual behavior patterns",
+            "4. Share data in daily huddles to drive accountability",
+            "5. Track improvement over time to see if interventions work"
+        ],
+        "typical_improvement": "5-10 percentage point improvement in 2-4 months with focused effort",
+        "key_insight": "FCOTS is usually a process problem, not a people problem. Data helps identify which process."
+    },
+    "turnover_time": {
+        "goal": "Reduce Turnover Time Between Cases",
+        "roi_connection": "Faster turnovers mean more cases fit in the day and less overtime.",
+        "how_insights_helps": "Insights benchmarks turnover times by procedure type, team, and OR. This identifies best practices and outliers.",
+        "key_dashboards": ["turnover", "or_utilization"],
+        "mechanism": [
+            "1. Turnover Dashboard shows median and variance by OR, team, procedure type",
+            "2. Identify best performers who can share techniques",
+            "3. See which turnovers are slow due to equipment, cleaning, or staffing",
+            "4. Set realistic targets by case type (ortho setup differs from general)",
+            "5. Track progress and celebrate improvements"
+        ],
+        "typical_improvement": "2-5 minute reduction in median turnover over 2-4 months",
+        "key_insight": "Turnover variability is often more impactful than average turnover. Reducing outliers helps more than shaving seconds off every case."
+    },
+    "overtime": {
+        "goal": "Reduce Staff Overtime",
+        "roi_connection": "Overtime is costly and hurts staff satisfaction. Efficiency gains reduce unplanned late finishes.",
+        "how_insights_helps": "Insights connects the dots: late first cases + slow turnovers + case duration surprises = overtime. Data shows which factors contribute most.",
+        "key_dashboards": ["first_case", "turnover", "scheduling_accuracy", "case_delays"],
+        "mechanism": [
+            "1. Identify the biggest contributors to late finishes",
+            "2. First Case Dashboard: Are late starts causing cascade delays?",
+            "3. Turnover Dashboard: Are long turnovers eating into the day?",
+            "4. Scheduling Accuracy: Are cases taking longer than scheduled?",
+            "5. Attack the biggest contributor first, then move to the next"
+        ],
+        "typical_improvement": "15% reduction in overtime hours over 3-6 months with multi-factor approach",
+        "key_insight": "Overtime is a symptom. Insights helps you find and fix the root causes."
+    },
+    "surgeon_accountability": {
+        "goal": "Enable Surgeon Accountability & Governance",
+        "roi_connection": "Objective data enables fair governance conversations that drive improvement without confrontation.",
+        "how_insights_helps": "Surgeon Scorecards provide individual performance metrics compared to peers. This enables coaching and accountability with data, not opinions.",
+        "key_dashboards": ["surgeon_scorecard", "block_utilization", "cancellations"],
+        "mechanism": [
+            "1. Surgeon Scorecard shows each surgeon's metrics vs. department and peer averages",
+            "2. Block utilization, on-time starts, cancellations, case duration accuracy",
+            "3. Share scorecards with department chiefs for peer review",
+            "4. Identify top performers who can mentor struggling colleagues",
+            "5. Use in block committee decisions for fair, data-based allocation"
+        ],
+        "typical_improvement": "Governance improvements typically take 6-12 months to fully materialize",
+        "key_insight": "Surgeons respond to peer comparison data. Most want to perform well when they can see how they compare."
+    },
+    "executive_visibility": {
+        "goal": "Provide Executive-Level OR Visibility",
+        "roi_connection": "C-suite leaders can make strategic decisions faster with instant access to trusted OR metrics.",
+        "how_insights_helps": "Executive Summary provides a single source of truth for perioperative performance. No more waiting for manual reports or conflicting spreadsheets.",
+        "key_dashboards": ["executive_summary", "or_utilization", "block_utilization"],
+        "mechanism": [
+            "1. Executive Summary shows all key metrics in one view",
+            "2. Trend lines show whether metrics are improving or declining",
+            "3. Drill down to understand what's driving changes",
+            "4. Use for monthly board reports and quarterly strategic reviews",
+            "5. Identify where to focus improvement initiatives based on data"
+        ],
+        "typical_improvement": "Immediate value - executives have visibility from day one",
+        "key_insight": "The real value is faster, more confident decision-making based on trusted data."
+    },
+    "reporting_automation": {
+        "goal": "Automate Manual Reporting & Save FTE Time",
+        "roi_connection": "Hours of manual spreadsheet work are replaced with self-service dashboards.",
+        "how_insights_helps": "Insights provides next-day visibility into all OR metrics without manual data pulls, spreadsheet manipulation, or report building. Staff can redirect time from reporting to improvement work.",
+        "key_dashboards": ["automated_reporting", "executive_summary"],
+        "mechanism": [
+            "1. Identify recurring manual reports (weekly, monthly, quarterly)",
+            "2. Insights provides the same metrics with automatic daily refresh",
+            "3. Self-service access means no waiting for IT or analysts",
+            "4. Consistent methodology = no more 'whose numbers are right?' debates",
+            "5. Redirect analyst time from report building to process improvement"
+        ],
+        "typical_improvement": "50% reduction in manual reporting hours is conservative",
+        "key_insight": "The hidden cost is opportunity cost - what could staff do with those hours if not building reports?"
+    }
+}
+
+
+def _explain_how_insights_helps(tool_input: dict) -> dict:
+    """Explain how Insights helps achieve a specific improvement goal."""
+    goal = tool_input.get("improvement_goal")
+
+    if goal not in IMPROVEMENT_GOAL_MAPPING:
+        return {
+            "success": False,
+            "error": f"Unknown improvement goal: {goal}. Valid options: {', '.join(IMPROVEMENT_GOAL_MAPPING.keys())}"
+        }
+
+    mapping = IMPROVEMENT_GOAL_MAPPING[goal]
+
+    # Build formatted response
+    response_parts = [
+        f"**Goal: {mapping['goal']}**",
+        "",
+        f"**ROI Connection:** {mapping['roi_connection']}",
+        "",
+        f"**How Insights Helps:** {mapping['how_insights_helps']}",
+        "",
+        "**The Mechanism:**"
+    ]
+
+    for step in mapping['mechanism']:
+        response_parts.append(step)
+
+    response_parts.extend([
+        "",
+        f"**Key Dashboards:** {', '.join(mapping['key_dashboards'])}",
+        "",
+        f"**Typical Improvement:** {mapping['typical_improvement']}",
+        "",
+        f"**Key Insight:** {mapping['key_insight']}"
+    ])
+
+    # Also fetch the primary dashboard guidance for context
+    primary_dashboard = mapping['key_dashboards'][0]
+    dashboard_guidance = execute_get_dashboard_guidance({"dashboard": primary_dashboard})
+
+    return {
+        "success": True,
+        "goal": goal,
+        "explanation": "\n".join(response_parts),
+        "key_dashboards": mapping['key_dashboards'],
+        "typical_improvement": mapping['typical_improvement'],
+        "primary_dashboard_guidance": dashboard_guidance.get("guidance") if dashboard_guidance.get("success") else None
     }

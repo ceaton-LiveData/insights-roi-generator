@@ -12,6 +12,8 @@ const TOOL_LABELS = {
   generate_objection_response: 'Generated response',
   find_biggest_opportunity: 'Analyzed opportunities',
   analyze_facility: 'Analyzed facility',
+  get_dashboard_guidance: 'Retrieved dashboard guide',
+  explain_how_insights_helps: 'Explained how Insights helps',
 }
 
 const AUDIENCE_OPTIONS = [

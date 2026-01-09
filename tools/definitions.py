@@ -153,5 +153,29 @@ TOOL_DEFINITIONS = [
             },
             "required": ["dashboard"]
         }
+    },
+    {
+        "name": "explain_how_insights_helps",
+        "description": "Explain HOW LiveData Insights helps achieve a specific improvement goal. Use this when the user asks 'how does Insights help with X?' or 'what dashboards help with Y?' or 'how do we actually improve Z?'. Maps from improvement goals to specific dashboards and actions.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "improvement_goal": {
+                    "type": "string",
+                    "enum": [
+                        "block_utilization",
+                        "cancellations",
+                        "first_case_starts",
+                        "turnover_time",
+                        "overtime",
+                        "surgeon_accountability",
+                        "executive_visibility",
+                        "reporting_automation"
+                    ],
+                    "description": "The improvement goal to explain: block_utilization (capacity), cancellations (reduce), first_case_starts (FCOTS), turnover_time (reduce), overtime (reduce), surgeon_accountability (governance), executive_visibility (C-suite), reporting_automation (FTE savings)"
+                }
+            },
+            "required": ["improvement_goal"]
+        }
     }
 ]
