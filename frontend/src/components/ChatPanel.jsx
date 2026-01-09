@@ -53,6 +53,96 @@ function getSessionHeaders() {
   }
 }
 
+// Simple markdown renderer for pitch content
+function renderMarkdown(text) {
+  if (!text) return null
+
+  const lines = text.split('\n')
+  const elements = []
+  let currentList = []
+  let keyIndex = 0
+
+  const flushList = () => {
+    if (currentList.length > 0) {
+      elements.push(
+        <ul key={`list-${keyIndex++}`} className="pitch-list">
+          {currentList.map((item, i) => (
+            <li key={i}>{renderInlineMarkdown(item)}</li>
+          ))}
+        </ul>
+      )
+      currentList = []
+    }
+  }
+
+  const renderInlineMarkdown = (line) => {
+    // Handle **bold** text
+    const parts = []
+    let remaining = line
+    let partKey = 0
+
+    while (remaining.length > 0) {
+      const boldMatch = remaining.match(/\*\*(.+?)\*\*/)
+      if (boldMatch) {
+        const beforeBold = remaining.substring(0, boldMatch.index)
+        if (beforeBold) {
+          parts.push(<span key={partKey++}>{beforeBold}</span>)
+        }
+        parts.push(<strong key={partKey++}>{boldMatch[1]}</strong>)
+        remaining = remaining.substring(boldMatch.index + boldMatch[0].length)
+      } else {
+        parts.push(<span key={partKey++}>{remaining}</span>)
+        break
+      }
+    }
+    return parts
+  }
+
+  for (const line of lines) {
+    const trimmed = line.trim()
+
+    // Skip empty lines but flush any pending list
+    if (!trimmed) {
+      flushList()
+      continue
+    }
+
+    // Headers (## Header)
+    if (trimmed.startsWith('## ')) {
+      flushList()
+      elements.push(
+        <h3 key={`h-${keyIndex++}`} className="pitch-section-header">
+          {trimmed.substring(3)}
+        </h3>
+      )
+      continue
+    }
+
+    // Bullet points (- item or * item)
+    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+      currentList.push(trimmed.substring(2))
+      continue
+    }
+
+    // Numbered list (1. item)
+    if (/^\d+\.\s/.test(trimmed)) {
+      currentList.push(trimmed.replace(/^\d+\.\s/, ''))
+      continue
+    }
+
+    // Regular paragraph
+    flushList()
+    elements.push(
+      <p key={`p-${keyIndex++}`} className="pitch-paragraph">
+        {renderInlineMarkdown(trimmed)}
+      </p>
+    )
+  }
+
+  flushList()
+  return elements
+}
+
 function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
   const [messages, setMessages] = useState([])
   const [conversationHistory, setConversationHistory] = useState([])
@@ -371,8 +461,8 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
                     ))}
                   </div>
                 )}
-                <div className="message-content">
-                  {msg.content}
+                <div className={`message-content ${msg.isPitch ? 'pitch-content' : ''}`}>
+                  {msg.isPitch ? renderMarkdown(msg.content) : msg.content}
                 </div>
               </div>
             ))}

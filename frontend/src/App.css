@@ -1135,12 +1135,60 @@ body {
 }
 
 .pitch-header {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: #276749;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid #9ae6b4;
+}
+
+/* Pitch content formatting */
+.pitch-content {
+  white-space: normal;
+}
+
+.pitch-section-header {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #1a365d;
+  margin: 1rem 0 0.5rem 0;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid #c6f6d5;
+}
+
+.pitch-section-header:first-child {
+  margin-top: 0;
+}
+
+.pitch-paragraph {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #2d3748;
+  margin: 0.5rem 0;
+}
+
+.pitch-paragraph strong {
+  color: #1a365d;
+  font-weight: 600;
+}
+
+.pitch-list {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+  list-style-type: disc;
+}
+
+.pitch-list li {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #2d3748;
+  margin-bottom: 0.35rem;
+}
+
+.pitch-list li strong {
+  color: #1a365d;
+  font-weight: 600;
 }
 
 /* Adjust main content when chat is open */
