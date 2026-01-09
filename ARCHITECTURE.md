@@ -23,21 +23,24 @@ This is an **agentic ROI calculator** for LiveData Insights, a surgical analytic
 ## Technical Architecture
 
 ### Stack
-- **Backend**: FastAPI (Python 3.11+)
-- **Frontend**: React + Vite
-- **AI**: Anthropic Claude API (Haiku for chat, Sonnet for analysis)
+- **Backend**: FastAPI (Python 3.11+) on Railway
+- **Frontend**: React + Vite on Vercel
+- **Database**: Supabase Postgres (usage tracking)
+- **AI**: Anthropic Claude API (Haiku for chat, Sonnet for analysis/review)
 - **Validation**: Pydantic models
-- **State**: Stateless API (no database)
 
 ### API Endpoints
 
 ```
-POST /calculate  → Pure Python ROI math (instant)
-POST /analyze    → ROI + 3 LLM agents (analyst, narrator, advisor)
-POST /chat       → Tool-calling conversational agent
-POST /pitch      → Audience-specific pitch generator
-GET  /benchmarks → Industry benchmark data with sources
-GET  /health     → Health check
+POST /calculate    → Pure Python ROI math (instant)
+POST /analyze      → ROI + 3 LLM agents (analyst, narrator, advisor)
+POST /chat         → Tool-calling conversational agent
+POST /pitch        → Audience-specific pitch generator
+GET  /benchmarks   → Industry benchmark data with sources
+GET  /health       → Health check
+GET  /review/daily → AI-powered daily usage report
+GET  /review/weekly→ AI-powered weekly usage report
+GET  /review/stats → Raw usage statistics (no AI)
 ```
 
 ### Data Flow
@@ -227,19 +230,46 @@ The 15% fill rate for unlocked block time accounts for:
 
 ---
 
+## Usage Tracking & Analytics
+
+### Database Schema (Supabase Postgres)
+
+```sql
+sessions           -- Browser sessions (session_id, user_name, last_active)
+calculate_requests -- ROI calculations (inputs, results_summary, response_time_ms)
+chat_messages      -- Chat history (user_message, agent_response, tools_used)
+pitch_requests     -- Pitch generations (audience, facility_profile, tools_used)
+usage_logs         -- General endpoint tracking, errors
+```
+
+### Background Logging
+All logging happens in a background thread to avoid blocking API responses:
+- `UsageLogger` class queues log entries
+- Worker thread processes queue asynchronously
+- Graceful shutdown on app termination
+
+### Review Agent (`agents/review_agent.py`)
+Analyzes usage data and generates AI-powered insights:
+- Queries database for patterns over configurable time period
+- Builds summary of questions, tools, audiences, facility profiles
+- Uses Claude Sonnet to identify gaps, opportunities, improvements
+- Returns structured report with raw stats + AI analysis
+
+---
+
 ## Current Limitations & Technical Debt
 
-1. **No Persistence**: All state is in-memory. No saved calculations or user accounts.
+1. **Single Currency**: Hardcoded to USD. No internationalization.
 
-2. **Single Currency**: Hardcoded to USD. No internationalization.
+2. **No Input History**: Chat agent starts fresh each session. No context from previous visits.
 
-3. **No Input History**: Chat agent starts fresh each session. No context from previous visits.
+3. **Limited Error Handling**: Edge cases in chat may fail silently.
 
-4. **Limited Error Handling**: Edge cases in chat may fail silently.
+4. **No Authentication**: Open API endpoints. Would need auth for production.
 
-5. **No Authentication**: Open API endpoints. Would need auth for production.
+5. **Benchmark Updates**: Benchmarks are hardcoded. No admin interface to update.
 
-6. **Benchmark Updates**: Benchmarks are hardcoded. No admin interface to update.
+6. **Review Report Format**: JSON output only, no formatted HTML/email delivery yet.
 
 ---
 
@@ -267,21 +297,21 @@ The 15% fill rate for unlocked block time accounts for:
 
 ## Questions for Architecture Discussions
 
-1. **Database vs Stateless**: Should we add persistence? What would we store?
+1. **User Authentication**: Should sales reps have accounts? Would help attribute usage.
 
-2. **Multi-tenancy**: If multiple sales reps use this, do we need user accounts?
+2. **Benchmark Authority**: Who owns benchmark updates? How often should they change?
 
-3. **Benchmark Authority**: Who owns benchmark updates? How often should they change?
+3. **Validation Rigor**: Should we add more input validation (e.g., facility type constraints)?
 
-4. **Validation Rigor**: Should we add more input validation (e.g., facility type constraints)?
+4. **Offline Mode**: Should the calculator work without AI features?
 
-5. **Offline Mode**: Should the calculator work without AI features?
+5. **White-labeling**: Could this be offered to partners/resellers?
 
-6. **White-labeling**: Could this be offered to partners/resellers?
+6. **API Rate Limiting**: How do we protect against abuse without auth?
 
-7. **API Rate Limiting**: How do we protect against abuse without auth?
+7. **Review Delivery**: Should daily reports go to Slack/email automatically?
 
-8. **Caching Strategy**: Should we cache AI responses for repeated questions?
+8. **Agent Improvements**: How do we act on Review Agent insights to improve chat/pitch?
 
 ---
 

@@ -67,6 +67,21 @@ Generate audience-specific meeting prep for:
 - Chief of Staff/CMO (surgeon engagement)
 - OR Manager (daily operations)
 
+### 7. Usage Tracking & Analytics
+All usage is logged to Supabase Postgres for analysis:
+- Session tracking (unique browser sessions)
+- Calculation requests (inputs, results)
+- Chat messages (questions, tools used, response times)
+- Pitch requests (audience selection, facility profiles)
+
+### 8. Review Agent
+AI-powered analysis of usage patterns:
+- `/review/daily` - Daily report with AI insights
+- `/review/weekly` - Weekly summary
+- `/review/stats?days=N` - Raw statistics
+
+Identifies patterns, gaps in tool coverage, common questions, and improvement opportunities.
+
 ## How the Math Works
 
 ### Primary Value Drivers
@@ -109,27 +124,28 @@ The calculator automatically adjusts projections for:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                    React Frontend                           │
+│                    React Frontend (Vercel)                  │
 │  InputForm → ROIGraph → ResultsDisplay → ChatPanel          │
 └─────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                    FastAPI Backend                          │
+│                    FastAPI Backend (Railway)                │
 ├─────────────────────────────────────────────────────────────┤
 │  /calculate   │ Pure Python math, instant response          │
 │  /analyze     │ ROI + 3 LLM agents (analyst, narrator,      │
 │               │ advisor)                                    │
 │  /chat        │ Tool-calling agent with 9 tools             │
 │  /pitch       │ Audience-specific pitch generator           │
+│  /review/*    │ Usage analytics & AI insights               │
 └─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│                 Anthropic Claude API                        │
-│  Haiku for chat (cost-efficient)                            │
-│  Sonnet for analysis/pitch (higher quality)                 │
-└─────────────────────────────────────────────────────────────┘
+                    │                       │
+                    ▼                       ▼
+┌───────────────────────────┐   ┌───────────────────────────┐
+│   Anthropic Claude API    │   │   Supabase Postgres       │
+│  Haiku: chat              │   │  Usage logs, sessions,    │
+│  Sonnet: analysis/pitch   │   │  chat history, analytics  │
+└───────────────────────────┘   └───────────────────────────┘
 ```
 
 ## Key Files
@@ -140,8 +156,10 @@ The calculator automatically adjusts projections for:
 | `schemas.py` | Pydantic models for input/output validation |
 | `benchmarks.py` | Industry benchmarks with source citations |
 | `main.py` | FastAPI endpoints |
+| `database.py` | Supabase connection pool and usage logging |
 | `agents/chat_agent.py` | Conversational agent with tool calling |
 | `agents/pitch_agent.py` | Audience-specific pitch generation |
+| `agents/review_agent.py` | Usage analytics and AI-powered insights |
 | `tools/executor.py` | Tool implementations (what-if, analyze, guidance) |
 | `tools/definitions.py` | Tool schemas for Claude |
 
@@ -175,6 +193,7 @@ npm run dev  # Runs on port 5173
 ### Environment Variables
 ```
 ANTHROPIC_API_KEY=your-api-key
+DATABASE_URL=postgresql://user:pass@host:6543/postgres  # Supabase pooler URL
 ```
 
 ## Token Usage
