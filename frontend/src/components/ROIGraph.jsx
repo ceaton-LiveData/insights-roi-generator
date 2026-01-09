@@ -12,7 +12,7 @@ import {
 } from 'recharts'
 
 function ROIGraph({ results, contractYears, benefitRetentionPct }) {
-  const [isExpanded, setIsExpanded] = useState(true)
+  const [isExpanded, setIsExpanded] = useState(false)
 
   if (!results?.scenarios) return null
 
@@ -68,6 +68,24 @@ function ROIGraph({ results, contractYears, benefitRetentionPct }) {
     optimistic: calculateBreakEven(optimistic),
   }
 
+  // Calculate cumulative missed opportunity (what they lose by NOT using Insights)
+  // This is the realistic benefit they would have gained, shown as a negative
+  const getMissedOpportunityAtMonths = (months) => {
+    const years = months / 12
+    if (years <= 0) return 0
+
+    // Year 1: linear accumulation of missed benefit
+    if (years <= 1) {
+      return -Math.round(realistic.annual_benefit * years)
+    }
+
+    // After Year 1: Year 1 full + subsequent years at retention rate
+    const year1Missed = realistic.annual_benefit
+    const additionalYears = years - 1
+    const additionalMissed = realistic.annual_benefit * retentionRate * additionalYears
+    return -Math.round(year1Missed + additionalMissed)
+  }
+
   // Build data for each year
   const data = []
   for (let year = 0; year <= contractYears; year++) {
@@ -76,6 +94,7 @@ function ROIGraph({ results, contractYears, benefitRetentionPct }) {
       conservative: Math.round(getCumulativeNetAtMonths(conservative, year * 12)),
       realistic: Math.round(getCumulativeNetAtMonths(realistic, year * 12)),
       optimistic: Math.round(getCumulativeNetAtMonths(optimistic, year * 12)),
+      statusQuo: getMissedOpportunityAtMonths(year * 12),
     })
   }
 
@@ -121,7 +140,7 @@ function ROIGraph({ results, contractYears, benefitRetentionPct }) {
         className="collapsible-header"
         onClick={() => setIsExpanded(!isExpanded)}
       >
-        <span>ROI Over Contract Term ({contractYears} Years)</span>
+        <span>View ROI Projection Chart ({contractYears}-Year Visual)</span>
         <span className="collapse-icon">{isExpanded ? '−' : '+'}</span>
       </button>
 
@@ -149,6 +168,16 @@ function ROIGraph({ results, contractYears, benefitRetentionPct }) {
                 <Tooltip content={<CustomTooltip />} />
                 <Legend />
                 <ReferenceLine y={0} stroke="#999" strokeDasharray="5 5" />
+                <Line
+                  type="monotone"
+                  dataKey="statusQuo"
+                  name="Without Insights"
+                  stroke="#dc2626"
+                  strokeWidth={2}
+                  strokeDasharray="8 4"
+                  dot={false}
+                  activeDot={{ r: 5 }}
+                />
                 <Line
                   type="monotone"
                   dataKey="conservative"
@@ -202,6 +231,7 @@ function ROIGraph({ results, contractYears, benefitRetentionPct }) {
           <p className="graph-note">
             Cumulative net benefit over {contractYears}-year contract.
             Year 1 shows full improvement; subsequent years assume {benefitRetentionPct}% benefit retention.
+            The red dashed line shows the opportunity cost of not implementing Insights.
           </p>
         </div>
       )}

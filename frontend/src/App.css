@@ -1530,13 +1530,15 @@ body {
 }
 
 .roadmap-profile.high {
-  background: rgba(72, 187, 120, 0.15);
-  color: #276749;
+  background: rgba(255, 255, 255, 0.25);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.4);
 }
 
 .roadmap-profile.optimized {
-  background: rgba(72, 187, 120, 0.2);
-  color: #276749;
+  background: rgba(72, 187, 120, 0.3);
+  color: #fff;
+  border: 1px solid rgba(72, 187, 120, 0.5);
 }
 
 /* Priority opportunities banner */
