@@ -6,6 +6,7 @@ import AnalysisDisplay from './components/AnalysisDisplay'
 import HowItWorks from './components/HowItWorks'
 import BenchmarkSources from './components/BenchmarkSources'
 import ChatPanel from './components/ChatPanel'
+import ImplementationRoadmap from './components/ImplementationRoadmap'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
 
@@ -57,6 +58,7 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [chatOpen, setChatOpen] = useState(false)
+  const [roadmapOpen, setRoadmapOpen] = useState(false)
 
   // Initialize session ID on mount
   useEffect(() => {
@@ -164,6 +166,15 @@ function App() {
                 recommendedScenario={analysis?.recommended_scenario}
                 contractYears={inputs.contract_length_years}
               />
+              <div className="results-actions">
+                <button
+                  className="btn-roadmap"
+                  onClick={() => setRoadmapOpen(true)}
+                >
+                  <span className="btn-roadmap-icon">&#x1F4C8;</span>
+                  View Implementation Roadmap
+                </button>
+              </div>
             </section>
           </>
         )}
@@ -189,6 +200,11 @@ function App() {
         currentResults={results}
         isOpen={chatOpen}
         onToggle={() => setChatOpen(!chatOpen)}
+      />
+
+      <ImplementationRoadmap
+        isOpen={roadmapOpen}
+        onClose={() => setRoadmapOpen(false)}
       />
     </div>
   )

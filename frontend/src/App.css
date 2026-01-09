@@ -58,6 +58,14 @@ body {
   padding: 0;
 }
 
+.results-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e2e8f0;
+}
+
 /* ROI Graph Styles */
 .roi-graph-section {
   margin-bottom: 0;
@@ -1189,5 +1197,350 @@ body {
 
   .chat-toggle-text {
     display: none;
+  }
+}
+
+/* ============================================
+   Implementation Roadmap Styles
+   ============================================ */
+
+.roadmap-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.roadmap-modal {
+  background: white;
+  border-radius: 12px;
+  max-width: 800px;
+  width: 100%;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.roadmap-header {
+  background: linear-gradient(135deg, #1a365d 0%, #2c5282 100%);
+  color: white;
+  padding: 1.5rem 2rem;
+  position: relative;
+}
+
+.roadmap-header h2 {
+  margin: 0 0 0.25rem 0;
+  font-size: 1.5rem;
+}
+
+.roadmap-subtitle {
+  margin: 0;
+  opacity: 0.9;
+  font-size: 0.95rem;
+}
+
+.roadmap-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background: none;
+  border: none;
+  color: white;
+  font-size: 1.75rem;
+  cursor: pointer;
+  opacity: 0.8;
+  transition: opacity 0.2s;
+  line-height: 1;
+}
+
+.roadmap-close:hover {
+  opacity: 1;
+}
+
+.roadmap-content {
+  padding: 1.5rem 2rem;
+  overflow-y: auto;
+}
+
+.roadmap-timeline {
+  position: relative;
+}
+
+.roadmap-phase {
+  position: relative;
+  padding-left: 3rem;
+  padding-bottom: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.roadmap-phase:last-child {
+  padding-bottom: 0;
+}
+
+.phase-connector {
+  position: absolute;
+  left: 15px;
+  top: 40px;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, #4299e1, #48bb78);
+}
+
+.phase-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  cursor: pointer;
+  padding: 0.5rem 0;
+}
+
+.phase-header:hover .phase-title {
+  color: #2b6cb0;
+}
+
+.phase-number {
+  position: absolute;
+  left: 0;
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, #4299e1, #3182ce);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 0.9rem;
+  z-index: 1;
+}
+
+.roadmap-phase.expanded .phase-number {
+  background: linear-gradient(135deg, #48bb78, #38a169);
+}
+
+.phase-title-section {
+  flex: 1;
+}
+
+.phase-title {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #1a365d;
+  transition: color 0.2s;
+}
+
+.phase-timeline {
+  display: block;
+  font-size: 0.8rem;
+  color: #718096;
+  margin-top: 0.1rem;
+}
+
+.phase-expand-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #edf2f7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  color: #4a5568;
+  transition: all 0.2s;
+}
+
+.roadmap-phase.expanded .phase-expand-icon {
+  background: #c6f6d5;
+  color: #276749;
+}
+
+.phase-description {
+  color: #4a5568;
+  font-size: 0.9rem;
+  margin: 0.5rem 0 0 0;
+}
+
+.phase-details {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: #f7fafc;
+  border-radius: 8px;
+  border-left: 3px solid #4299e1;
+}
+
+.phase-dashboards h4,
+.phase-outcomes h4 {
+  font-size: 0.85rem;
+  color: #2d3748;
+  margin: 0 0 0.5rem 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.dashboard-item {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.dashboard-item:last-child {
+  border-bottom: none;
+}
+
+.dashboard-name {
+  font-weight: 600;
+  color: #2b6cb0;
+  font-size: 0.9rem;
+}
+
+.dashboard-action {
+  color: #718096;
+  font-size: 0.85rem;
+  margin-top: 0.1rem;
+}
+
+.phase-outcomes {
+  margin-top: 1rem;
+}
+
+.phase-outcomes ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.phase-outcomes li {
+  color: #4a5568;
+  font-size: 0.9rem;
+  margin-bottom: 0.25rem;
+}
+
+.phase-roi {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.roi-label {
+  font-size: 0.8rem;
+  color: #718096;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.roi-value {
+  color: #276749;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.roadmap-summary {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  background: linear-gradient(135deg, #ebf8ff 0%, #e6fffa 100%);
+  border-radius: 8px;
+  border: 1px solid #bee3f8;
+}
+
+.roadmap-summary h4 {
+  margin: 0 0 1rem 0;
+  color: #1a365d;
+  font-size: 1rem;
+}
+
+.summary-metrics {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: space-around;
+  flex-wrap: wrap;
+}
+
+.summary-metric {
+  text-align: center;
+}
+
+.summary-metric .metric-value {
+  display: block;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #2b6cb0;
+}
+
+.summary-metric .metric-label {
+  display: block;
+  font-size: 0.8rem;
+  color: #4a5568;
+  margin-top: 0.25rem;
+}
+
+.summary-note {
+  margin: 1rem 0 0 0;
+  font-size: 0.85rem;
+  color: #4a5568;
+  text-align: center;
+  font-style: italic;
+}
+
+/* Roadmap trigger button */
+.btn-roadmap {
+  background: linear-gradient(135deg, #4299e1, #3182ce);
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.2s;
+}
+
+.btn-roadmap:hover {
+  background: linear-gradient(135deg, #3182ce, #2c5282);
+  transform: translateY(-1px);
+}
+
+.btn-roadmap-icon {
+  font-size: 1.1rem;
+}
+
+/* Mobile responsiveness for roadmap */
+@media (max-width: 768px) {
+  .roadmap-modal {
+    max-height: 95vh;
+    margin: 0.5rem;
+  }
+
+  .roadmap-header {
+    padding: 1rem 1.5rem;
+  }
+
+  .roadmap-content {
+    padding: 1rem 1.5rem;
+  }
+
+  .summary-metrics {
+    gap: 1rem;
+  }
+
+  .summary-metric .metric-value {
+    font-size: 1.5rem;
+  }
+
+  .phase-details {
+    padding: 0.75rem;
   }
 }
