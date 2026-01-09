@@ -189,7 +189,7 @@ function generateDynamicPhases(inputs, results, analysis) {
     blockValue = realistic.block_utilization_value || 0
     cancellationValue = realistic.cancellation_protection_value || 0
     reportingValue = realistic.reporting_savings || 0
-    totalValue = realistic.total_annual_benefit || 0
+    totalValue = realistic.annual_benefit || 0
   }
 
   // Get priority dashboards
@@ -400,8 +400,8 @@ function ImplementationRoadmap({ isOpen, onClose, currentInputs, currentResults 
     setShowDashboardDetail(showDashboardDetail === dashboardName ? null : dashboardName)
   }
 
-  // Calculate summary metrics
-  const totalValue = currentResults?.scenarios?.realistic?.total_annual_benefit || 0
+  // Calculate summary metrics - field is annual_benefit, not total_annual_benefit
+  const totalValue = currentResults?.scenarios?.realistic?.annual_benefit || 0
   const contractYears = currentInputs?.contract_length_years || 3
 
   return (
