@@ -205,6 +205,8 @@ function App() {
       <ImplementationRoadmap
         isOpen={roadmapOpen}
         onClose={() => setRoadmapOpen(false)}
+        currentInputs={inputs}
+        currentResults={results}
       />
     </div>
   )
