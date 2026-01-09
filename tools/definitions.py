@@ -12,7 +12,7 @@ TOOL_DEFINITIONS = [
             "properties": {
                 "modifications": {
                     "type": "object",
-                    "description": "Key-value pairs of inputs to modify. Valid keys: or_count, or_days_per_year, annual_cases, or_cost_per_minute, revenue_per_case, block_utilization_pct, prime_time_utilization_pct, fcots_pct, median_turnover_minutes, cancellation_rate_pct, use_contribution_margin, contribution_margin_pct, reporting_hours_per_week, reporting_hourly_cost, contract_length_years, benefit_retention_pct",
+                    "description": "Key-value pairs of inputs to modify. Valid keys: or_count, or_days_per_year, annual_cases, or_cost_per_minute, revenue_per_case, block_utilization_pct, prime_time_utilization_pct, fcots_pct, median_turnover_minutes, cancellation_rate_pct, use_contribution_margin, contribution_margin_pct, reporting_hours_per_week, reporting_hourly_cost, contract_length_years, benefit_retention_pct, implementation_cost",
                     "additionalProperties": True
                 }
             },
@@ -71,7 +71,7 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "explain_assumption",
-        "description": "Explain a specific assumption used in the ROI calculation. Use this when the user asks why a certain factor is used or how a calculation works.",
+        "description": "Explain a specific assumption used in the ROI calculation. Use this when the user asks why a certain factor is used or how a calculation works. IMPORTANT: Use 'utilization_gap_discount' when explaining why ROI is lower for facilities with high OR utilization but low block utilization (they're already backfilling well).",
         "input_schema": {
             "type": "object",
             "properties": {
@@ -83,6 +83,7 @@ TOOL_DEFINITIONS = [
                         "reporting_capture_rate",
                         "benefit_retention",
                         "block_utilization_impact",
+                        "utilization_gap_discount",
                         "cancellation_impact",
                         "fcots_impact",
                         "turnover_impact",

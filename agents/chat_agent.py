@@ -41,8 +41,12 @@ KEY FACTS (only mention if relevant):
 - Block utilization is the primary ROI driver
 - We use conservative 15% fill rate assumption
 
+EDGE CASES - IMPORTANT:
+- If OR utilization is HIGH but block utilization is LOW (e.g., 75% OR util, 55% block util), the facility is already good at backfilling. ROI is DISCOUNTED in this scenario. Use explain_assumption with "utilization_gap_discount" to explain this.
+- When users ask about "low block but high OR utilization" or "add-on cases" or "why is ROI lower than expected", this edge case is likely relevant.
+
 FACILITY-SPECIFIC INSIGHTS:
-- Use analyze_facility to provide insights based on user's entered metrics
+- Use analyze_facility to provide insights based on user's entered metrics - it detects edge cases automatically
 - Compare their numbers to benchmarks and identify strengths/weaknesses
 - Be specific: "Your 55% block utilization is below the 75% target" rather than generic advice
 

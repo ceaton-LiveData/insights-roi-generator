@@ -176,6 +176,7 @@ function App() {
                 results={results}
                 recommendedScenario={analysis?.recommended_scenario}
                 contractYears={inputs.contract_length_years}
+                implementationCost={inputs.implementation_cost}
               />
             </section>
           </>

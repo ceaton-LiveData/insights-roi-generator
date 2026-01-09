@@ -168,11 +168,17 @@ def _compare_scenarios(tool_input: dict, current_inputs: dict) -> dict:
 
 def _get_current_inputs(current_inputs: dict) -> dict:
     """Return current input values."""
+    annual_subscription = current_inputs.get("or_count", 0) * BENCHMARKS["insights_cost_per_or_per_year"]
+    implementation_cost = current_inputs.get("implementation_cost", 0)
+    year_1_total = annual_subscription + implementation_cost
+
     return {
         "success": True,
         "inputs": current_inputs,
         "insights_cost_per_or": BENCHMARKS["insights_cost_per_or_per_year"],
-        "total_annual_cost": current_inputs.get("or_count", 0) * BENCHMARKS["insights_cost_per_or_per_year"],
+        "total_annual_subscription": annual_subscription,
+        "implementation_cost": implementation_cost,
+        "year_1_total_cost": year_1_total,
     }
 
 
@@ -252,8 +258,16 @@ def _explain_assumption(tool_input: dict) -> dict:
         },
         "block_utilization_impact": {
             "assumption": "Block Utilization as Primary Driver",
-            "explanation": "Block utilization improvement is the PRIMARY value driver because retrospective analytics enable governance conversations. When leaders can see exactly which blocks are underutilized, they can have data-driven conversations about block reallocation. This unlocks capacity without adding ORs.",
-            "mechanism": "Visibility -> Governance -> Block reallocation -> Unlocked capacity -> New cases"
+            "explanation": "Block utilization improvement is the PRIMARY value driver because retrospective analytics enable governance conversations. When leaders can see exactly which blocks are underutilized, they can have data-driven conversations about block reallocation. This unlocks capacity without adding ORs. IMPORTANT: If OR utilization is already high but block utilization is low, this indicates the facility is already good at backfilling unused block time with add-on cases. In this scenario, the ROI from unlocking MORE capacity is discounted because the facility can't absorb much more volume - they're already filling available time.",
+            "mechanism": "Visibility -> Governance -> Block reallocation -> Unlocked capacity -> New cases",
+            "edge_case": "High OR util + Low block util = ROI discount applied (already backfilling well)"
+        },
+        "utilization_gap_discount": {
+            "assumption": "Utilization Gap Discount (High OR Util + Low Block Util)",
+            "explanation": "When OR utilization is significantly higher than block utilization (e.g., 75% OR util vs 55% block util), this indicates the facility is already excellent at backfilling unused block time with add-on and urgent cases. In this scenario, improving block utilization won't generate as much new case revenue because the ORs are already being used - just not by the block owners. The ROI calculator applies a discount (30-70% of normal fill rate) to account for this.",
+            "how_it_works": "The discount scales based on the gap: a 15+ point gap between OR util and block util triggers the discount. At 80% OR util with 55% block util (25-point gap), fill rate is discounted by ~50%. At 90% OR util, the discount can reach 70%.",
+            "value_proposition_shifts": "For these facilities, the primary value of Insights shifts from 'add more cases' to: (1) Fairer block allocation based on actual utilization data, (2) Better governance and surgeon accountability, (3) Reduced friction in block committee decisions, (4) Visibility into which surgeons are underusing their blocks so time can be reallocated.",
+            "example": "A facility with 55% block util but 80% OR util is already filling ~25 percentage points of time through add-ons. Improving block util to 60% won't add 5% more cases - that time is already being used. The value is in WHO gets to use that time (block governance) not WHETHER it gets used."
         },
         "cancellation_impact": {
             "assumption": "Cancellation Reduction",

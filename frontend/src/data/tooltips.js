@@ -20,11 +20,13 @@ export const TOOLTIPS = {
 
   // Results tooltips
   timeline_months: "Expected time to achieve full results. Retrospective analytics enables governance conversations which drive behavior change over months, not days.",
-  payback_months: "Time for cumulative benefits to exceed the annual cost. Calculated as: Annual Cost ÷ (Annual Benefit ÷ 12).",
-  roi_percent: "Return on Investment. Calculated as: (Net Benefit ÷ Annual Cost) × 100.",
-  net_benefit: "Annual Benefit minus Annual Cost of Insights.",
+  payback_months: "Time for cumulative benefits to exceed the Year 1 total cost (subscription + implementation). Calculated as: Year 1 Total Cost ÷ (Annual Benefit ÷ 12).",
+  roi_percent: "Year 1 Return on Investment. Calculated as: (Net Benefit ÷ Year 1 Total Cost) × 100. Includes any implementation costs.",
+  net_benefit: "Year 1 Annual Benefit minus Year 1 Total Cost (subscription + implementation costs).",
   annual_benefit: "Total projected annual value from all improvement drivers.",
-  annual_cost: "Annual cost of LiveData Insights at $7,500 per OR.",
+  annual_cost: "Annual subscription cost of LiveData Insights at $7,500 per OR. Does not include one-time implementation costs.",
+  implementation_cost_result: "One-time implementation cost incurred only in Year 1. This includes IT integration, training, change management, or consulting fees you specified.",
+  year_1_total_cost: "Total Year 1 investment: Annual subscription cost plus any one-time implementation costs. Years 2+ only incur the annual subscription cost.",
 
   // Breakdown tooltips
   unlocked_capacity_revenue: "Revenue from additional cases made possible by improved block utilization. Only counts whole cases that fit in unlocked time. Assumes only 15% of unlocked time actually gets filled due to scheduling friction.",
@@ -34,9 +36,9 @@ export const TOOLTIPS = {
 
   // Lifetime value tooltips
   lifetime_benefit: "Total projected benefit over the full contract term. Year 1 at full value, subsequent years at the benefit retention rate.",
-  lifetime_cost: "Total Insights cost over the contract term (Annual Cost × Contract Years).",
-  lifetime_net_benefit: "Lifetime Benefit minus Lifetime Cost.",
-  lifetime_roi_percent: "Return on Investment over the full contract term: (Lifetime Net Benefit ÷ Lifetime Cost) × 100.",
+  lifetime_cost: "Total investment over the contract term: (Annual Subscription × Contract Years) + One-time Implementation Cost. Implementation cost is only counted once.",
+  lifetime_net_benefit: "Lifetime Benefit minus Lifetime Cost. Accounts for implementation costs being a one-time Year 1 expense.",
+  lifetime_roi_percent: "Return on Investment over the full contract term: (Lifetime Net Benefit ÷ Lifetime Cost) × 100. Implementation costs amortized over contract length improve lifetime ROI vs Year 1 ROI.",
 
   // Scenario assumption tooltips
   scenario_assumptions: "The improvement assumptions used for this scenario. Shows both the base assumption and the actual value applied after any scaling or caps based on your current metrics.",

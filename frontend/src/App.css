@@ -278,6 +278,29 @@ body {
   color: #38a169;
 }
 
+.metric-value.negative {
+  color: #e53e3e;
+}
+
+/* Year 1 Total Cost row highlight */
+.metric-row.year-1-total {
+  background-color: #f7fafc;
+  margin: 0.25rem -0.5rem;
+  padding: 0.5rem 0.5rem;
+  border-radius: 4px;
+  border-bottom: none;
+  border-top: 1px solid #e2e8f0;
+}
+
+.metric-row.year-1-total .metric-label {
+  font-weight: 600;
+  color: #2d3748;
+}
+
+.metric-row.year-1-total .metric-value {
+  font-weight: 700;
+}
+
 /* Dashboard callouts */
 .breakdown-item {
   margin-bottom: 0.5rem;

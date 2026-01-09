@@ -1,7 +1,7 @@
 import Tooltip from './Tooltip'
 import { TOOLTIPS } from '../data/tooltips'
 
-function ResultsDisplay({ results, recommendedScenario, contractYears }) {
+function ResultsDisplay({ results, recommendedScenario, contractYears, implementationCost = 0 }) {
   if (!results || !results.scenarios) {
     return null
   }
@@ -67,12 +67,30 @@ function ResultsDisplay({ results, recommendedScenario, contractYears }) {
                 <span className="metric-value">{formatCurrency(scenario.annual_cost)}</span>
               </div>
 
+              {implementationCost > 0 && (
+                <div className="metric-row">
+                  <span className="metric-label">
+                    Year 1 Implementation
+                    <Tooltip text={TOOLTIPS.implementation_cost_result} />
+                  </span>
+                  <span className="metric-value">{formatCurrency(implementationCost)}</span>
+                </div>
+              )}
+
+              <div className="metric-row year-1-total">
+                <span className="metric-label">
+                  Year 1 Total Cost
+                  <Tooltip text={TOOLTIPS.year_1_total_cost} />
+                </span>
+                <span className="metric-value">{formatCurrency(scenario.annual_cost + implementationCost)}</span>
+              </div>
+
               <div className="metric-row">
                 <span className="metric-label">
-                  Net Benefit
+                  Net Benefit (Year 1)
                   <Tooltip text={TOOLTIPS.net_benefit} />
                 </span>
-                <span className="metric-value positive">
+                <span className={`metric-value ${scenario.net_benefit >= 0 ? 'positive' : 'negative'}`}>
                   {formatCurrency(scenario.net_benefit)}
                 </span>
               </div>
