@@ -288,9 +288,19 @@ def _calculate_single_scenario(
 
     # ===== ROI METRICS =====
     annual_cost = inputs.or_count * BENCHMARKS["insights_cost_per_or_per_year"]
-    net_benefit = annual_benefit - annual_cost
-    roi_percent = (net_benefit / annual_cost) * 100 if annual_cost > 0 else 0
-    payback_months = (annual_cost / (annual_benefit / 12)) if annual_benefit > 0 else 999
+    implementation_cost = inputs.implementation_cost  # One-time Year 1 cost
+
+    # Year 1 total cost includes implementation
+    year_1_total_cost = annual_cost + implementation_cost
+
+    # Net benefit for Year 1 (includes implementation cost)
+    net_benefit = annual_benefit - year_1_total_cost
+
+    # ROI based on Year 1 total cost
+    roi_percent = (net_benefit / year_1_total_cost) * 100 if year_1_total_cost > 0 else 0
+
+    # Payback considers total Year 1 cost
+    payback_months = (year_1_total_cost / (annual_benefit / 12)) if annual_benefit > 0 else 999
 
     # ===== LIFETIME VALUE =====
     # Year 1: Full annual benefit
@@ -305,7 +315,8 @@ def _calculate_single_scenario(
         years_after_first = contract_years - 1
         lifetime_benefit = annual_benefit + (annual_benefit * retention_rate * years_after_first)
 
-    lifetime_cost = annual_cost * contract_years
+    # Lifetime cost = annual cost * years + one-time implementation cost
+    lifetime_cost = (annual_cost * contract_years) + implementation_cost
     lifetime_net_benefit = lifetime_benefit - lifetime_cost
     lifetime_roi_percent = (lifetime_net_benefit / lifetime_cost) * 100 if lifetime_cost > 0 else 0
 
@@ -443,6 +454,7 @@ def _build_inputs_used(inputs: ROIInput) -> dict:
         "reporting_hourly_cost": inputs.reporting_hourly_cost,
         "contract_length_years": inputs.contract_length_years,
         "benefit_retention_pct": inputs.benefit_retention_pct,
+        "implementation_cost": inputs.implementation_cost,
     }
 
 

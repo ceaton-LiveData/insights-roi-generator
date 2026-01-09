@@ -150,7 +150,25 @@ function InputForm({ inputs, onChange, onCalculate, onAnalyze, loading }) {
 
       </div>
 
-      <h2 className="section-title">Reporting & Contract</h2>
+      <h2 className="section-title">Implementation & Contract</h2>
+
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Year 1 Implementation Cost ($)
+            <Tooltip text={TOOLTIPS.implementation_cost} />
+          </label>
+          <input
+            type="number"
+            value={inputs.implementation_cost}
+            onChange={handleChange('implementation_cost')}
+            min="0"
+            step="1000"
+          />
+        </div>
+      </div>
+
+      <h2 className="section-title">Reporting & Projections</h2>
 
       <div className="form-grid">
         <div className="form-group">

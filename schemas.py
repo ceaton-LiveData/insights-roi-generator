@@ -42,6 +42,7 @@ class ROIInput(BaseModel):
     # Contract and projection inputs
     contract_length_years: int = Field(default=3, ge=1, le=10, description="Contract length in years")
     benefit_retention_pct: float = Field(default=80, ge=0, le=100, description="Percentage of Year 1 benefits retained in subsequent years")
+    implementation_cost: float = Field(default=0, ge=0, description="One-time Year 1 implementation costs ($)")
 
     @field_validator("or_cost_per_minute")
     @classmethod

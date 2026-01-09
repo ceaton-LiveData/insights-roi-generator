@@ -11,7 +11,8 @@ export const TOOLTIPS = {
   or_days_per_year: "Number of days per year your ORs are operational. Typically 250-260 for weekday-only operations.",
   annual_cases: "Total number of surgical cases performed per year across all ORs. Available from your Insights Snapshot report.",
 
-  // Reporting & Contract inputs
+  // Implementation & Contract inputs
+  implementation_cost: "One-time costs incurred in Year 1 for implementation, such as IT integration, training, change management, or consulting fees. Enter $0 if no additional implementation costs beyond the Insights subscription.",
   reporting_hours_per_week: "Hours per week your team spends on manual OR reporting and analytics. Insights automates much of this work. Range: 5-20 hours typical.",
   reporting_hourly_cost: "Fully-loaded hourly cost of staff time spent on reporting. Internal staff: $35-55/hr. External consultants: $150-250/hr. Source: BLS Healthcare Data Analyst wages.",
   contract_length_years: "Length of the Insights contract in years. Used to calculate lifetime value of the investment.",

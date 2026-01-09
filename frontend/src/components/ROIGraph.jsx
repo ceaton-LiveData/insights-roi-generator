@@ -11,7 +11,7 @@ import {
   ReferenceLine,
 } from 'recharts'
 
-function ROIGraph({ results, contractYears, benefitRetentionPct }) {
+function ROIGraph({ results, contractYears, benefitRetentionPct, implementationCost = 0 }) {
   const [isExpanded, setIsExpanded] = useState(false)
 
   if (!results?.scenarios) return null
@@ -20,19 +20,23 @@ function ROIGraph({ results, contractYears, benefitRetentionPct }) {
   const retentionRate = benefitRetentionPct / 100
 
   // Helper to calculate cumulative net benefit at any point in time (in months)
+  // Implementation cost is a one-time Year 1 cost
   const getCumulativeNetAtMonths = (scenario, months) => {
     const years = months / 12
     if (years <= 0) return 0
 
-    // Year 1: linear accumulation
+    // Year 1: linear accumulation (implementation cost applied proportionally)
     if (years <= 1) {
       const benefit = scenario.annual_benefit * years
       const cost = scenario.annual_cost * years
-      return benefit - cost
+      // Implementation cost is incurred upfront, so apply it proportionally in Year 1
+      const implCost = implementationCost * years
+      return benefit - cost - implCost
     }
 
     // After Year 1: Year 1 full + subsequent years at retention rate
-    const year1Net = scenario.annual_benefit - scenario.annual_cost
+    // Full implementation cost only in Year 1
+    const year1Net = scenario.annual_benefit - scenario.annual_cost - implementationCost
     const additionalYears = years - 1
     const additionalBenefit = scenario.annual_benefit * retentionRate * additionalYears
     const additionalCost = scenario.annual_cost * additionalYears
@@ -41,11 +45,14 @@ function ROIGraph({ results, contractYears, benefitRetentionPct }) {
 
   // Calculate break-even point in months for a scenario
   const calculateBreakEven = (scenario) => {
+    // Year 1 total cost includes implementation
+    const year1TotalCost = scenario.annual_cost + implementationCost
+
     // Check if break-even happens in Year 1 (linear accumulation)
-    const year1Net = scenario.annual_benefit - scenario.annual_cost
+    const year1Net = scenario.annual_benefit - year1TotalCost
     if (year1Net > 0) {
       // Break-even in Year 1
-      const monthsToBreakEven = (scenario.annual_cost / scenario.annual_benefit) * 12
+      const monthsToBreakEven = (year1TotalCost / scenario.annual_benefit) * 12
       return monthsToBreakEven
     }
 
@@ -57,7 +64,7 @@ function ROIGraph({ results, contractYears, benefitRetentionPct }) {
     }
 
     // Linear search to find break-even after Year 1
-    const year1Deficit = scenario.annual_cost - scenario.annual_benefit
+    const year1Deficit = year1TotalCost - scenario.annual_benefit
     const monthsAfterYear1 = (year1Deficit / annualNetAfterYear1) * 12
     return 12 + monthsAfterYear1
   }

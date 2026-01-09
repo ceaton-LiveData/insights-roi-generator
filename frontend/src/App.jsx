@@ -29,6 +29,7 @@ const DEFAULT_INPUTS = {
   // Contract and projections
   contract_length_years: 3,
   benefit_retention_pct: 80,
+  implementation_cost: 0,
 }
 
 // Generate or retrieve session ID for usage tracking
@@ -157,6 +158,7 @@ function App() {
                 results={results}
                 contractYears={inputs.contract_length_years}
                 benefitRetentionPct={inputs.benefit_retention_pct}
+                implementationCost={inputs.implementation_cost}
               />
             </section>
 
