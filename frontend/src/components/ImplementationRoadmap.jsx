@@ -57,18 +57,31 @@ const DASHBOARD_VALUES = {
 
 // Analyze facility to identify priorities
 function analyzeFacility(inputs) {
-  if (!inputs) return { priorities: [], profile: 'standard' }
+  if (!inputs) return { priorities: [], profile: 'standard', edgeCases: {} }
 
   const opportunities = []
+  const edgeCases = {}
+
+  // EDGE CASE: High OR utilization but low block utilization
+  // This indicates facility is already good at backfilling - value is governance, not capacity
+  const utilizationGap = (inputs.prime_time_utilization_pct || 0) - (inputs.block_utilization_pct || 0)
+  if (utilizationGap > 15 && inputs.prime_time_utilization_pct >= 70) {
+    edgeCases.highOrLowBlock = {
+      orUtil: inputs.prime_time_utilization_pct,
+      blockUtil: inputs.block_utilization_pct,
+      gap: utilizationGap,
+      message: `Your OR utilization (${inputs.prime_time_utilization_pct}%) is much higher than block utilization (${inputs.block_utilization_pct}%), indicating you're already good at backfilling unused block time with add-on cases. The primary value of Insights shifts from "adding more cases" to governance benefits: fairer block allocation, surgeon accountability, and data-driven committee decisions.`,
+    }
+  }
 
   // Check block utilization
   if (inputs.block_utilization_pct <= BENCHMARKS.block_utilization_pct.poor) {
     opportunities.push({
       metric: 'block_utilization',
-      severity: 'high',
+      severity: edgeCases.highOrLowBlock ? 'medium' : 'high', // Lower severity if already backfilling
       current: inputs.block_utilization_pct,
       benchmark: BENCHMARKS.block_utilization_pct.good,
-      label: 'Block Utilization',
+      label: edgeCases.highOrLowBlock ? 'Block Governance' : 'Block Utilization',
       dashboards: ['block_utilization', 'surgeon_scorecard'],
     })
   } else if (inputs.block_utilization_pct < BENCHMARKS.block_utilization_pct.good) {
@@ -77,7 +90,7 @@ function analyzeFacility(inputs) {
       severity: 'medium',
       current: inputs.block_utilization_pct,
       benchmark: BENCHMARKS.block_utilization_pct.good,
-      label: 'Block Utilization',
+      label: edgeCases.highOrLowBlock ? 'Block Governance' : 'Block Utilization',
       dashboards: ['block_utilization', 'surgeon_scorecard'],
     })
   }
@@ -155,13 +168,15 @@ function analyzeFacility(inputs) {
   // Determine facility profile
   let profile = 'standard'
   const highCount = opportunities.filter(o => o.severity === 'high').length
-  if (highCount >= 2) {
+  if (edgeCases.highOrLowBlock) {
+    profile = 'governance-focused' // New profile for high OR/low block scenario
+  } else if (highCount >= 2) {
     profile = 'high-opportunity'
   } else if (opportunities.length === 0) {
     profile = 'optimized'
   }
 
-  return { priorities: opportunities, profile }
+  return { priorities: opportunities, profile, edgeCases }
 }
 
 // Format currency
@@ -176,7 +191,8 @@ function formatCurrency(value) {
 
 // Generate dynamic phases based on facility analysis
 function generateDynamicPhases(inputs, results, analysis) {
-  const { priorities, profile } = analysis
+  const { priorities, profile, edgeCases } = analysis
+  const isGovernanceFocused = profile === 'governance-focused'
 
   // Extract ROI values from results if available
   let blockValue = 0
@@ -201,11 +217,15 @@ function generateDynamicPhases(inputs, results, analysis) {
     phase: 1,
     title: "Baseline & Discovery",
     timeline: inputs?.or_count > 15 ? "Weeks 1-6" : "Weeks 1-4",
-    description: `Connect ${inputs?.or_count || 'your'} ORs to Insights and establish current performance baseline`,
+    description: isGovernanceFocused
+      ? `Connect ${inputs?.or_count || 'your'} ORs to Insights and document surgeon-level block utilization patterns`
+      : `Connect ${inputs?.or_count || 'your'} ORs to Insights and establish current performance baseline`,
     dashboards: [
       {
         name: DASHBOARD_VALUES.block_utilization.name,
-        action: `Establish baseline: currently at ${inputs?.block_utilization_pct || '--'}% utilization`,
+        action: isGovernanceFocused
+          ? `Document which surgeons underutilize blocks (${inputs?.block_utilization_pct || '--'}% overall) while ORs stay busy (${inputs?.prime_time_utilization_pct || '--'}% OR util)`
+          : `Establish baseline: currently at ${inputs?.block_utilization_pct || '--'}% utilization`,
         insightsValue: DASHBOARD_VALUES.block_utilization.insightsValue,
         isPriority: priorityDashboards.has('block_utilization'),
       },
@@ -216,30 +236,44 @@ function generateDynamicPhases(inputs, results, analysis) {
         isPriority: false,
       },
     ],
-    outcomes: [
-      "Data validation and accuracy confirmed",
-      "Baseline metrics documented for all KPIs",
-      `${priorities.length > 0 ? `${priorities.length} improvement opportunities identified` : 'Improvement opportunities identified'}`,
-    ],
-    roiConnection: "Foundation for measuring improvement - establishes the 'before' snapshot",
-    facilityNote: profile === 'high-opportunity'
-      ? "Your facility has significant improvement opportunities - expect quick wins in Phase 2"
-      : profile === 'optimized'
-        ? "Your metrics are strong - focus on sustaining performance and finding incremental gains"
-        : null,
+    outcomes: isGovernanceFocused
+      ? [
+          "Data validation and accuracy confirmed",
+          "Surgeon-level utilization patterns documented",
+          "Block committee armed with objective data for allocation decisions",
+        ]
+      : [
+          "Data validation and accuracy confirmed",
+          "Baseline metrics documented for all KPIs",
+          `${priorities.length > 0 ? `${priorities.length} improvement opportunities identified` : 'Improvement opportunities identified'}`,
+        ],
+    roiConnection: isGovernanceFocused
+      ? "Establishes objective data for governance conversations - the foundation for fair block allocation"
+      : "Foundation for measuring improvement - establishes the 'before' snapshot",
+    facilityNote: isGovernanceFocused
+      ? edgeCases.highOrLowBlock?.message
+      : profile === 'high-opportunity'
+        ? "Your facility has significant improvement opportunities - expect quick wins in Phase 2"
+        : profile === 'optimized'
+          ? "Your metrics are strong - focus on sustaining performance and finding incremental gains"
+          : null,
   }
 
   // Phase 2: Governance Enablement - customize based on priorities
   const phase2Dashboards = [
     {
       name: DASHBOARD_VALUES.surgeon_scorecard.name,
-      action: "Share individual performance data with department chiefs for governance conversations",
+      action: isGovernanceFocused
+        ? "Identify which surgeons underutilize blocks while add-on cases fill the gaps"
+        : "Share individual performance data with department chiefs for governance conversations",
       insightsValue: DASHBOARD_VALUES.surgeon_scorecard.insightsValue,
-      isPriority: priorityDashboards.has('surgeon_scorecard'),
+      isPriority: isGovernanceFocused || priorityDashboards.has('surgeon_scorecard'),
     },
     {
       name: DASHBOARD_VALUES.block_utilization.name,
-      action: "Present objective utilization data in block committee meetings",
+      action: isGovernanceFocused
+        ? "Show block committee WHO is underutilizing time that gets backfilled by others"
+        : "Present objective utilization data in block committee meetings",
       insightsValue: DASHBOARD_VALUES.block_utilization.insightsValue,
       isPriority: priorityDashboards.has('block_utilization'),
     },
@@ -247,21 +281,33 @@ function generateDynamicPhases(inputs, results, analysis) {
 
   const phase2 = {
     phase: 2,
-    title: "Governance Enablement",
+    title: isGovernanceFocused ? "Block Governance & Fairness" : "Governance Enablement",
     timeline: "Months 2-3",
-    description: "Enable data-driven governance conversations with objective, defensible metrics",
+    description: isGovernanceFocused
+      ? "Enable fair block allocation decisions - the ORs are busy, but is the time going to the right surgeons?"
+      : "Enable data-driven governance conversations with objective, defensible metrics",
     dashboards: phase2Dashboards,
-    outcomes: [
-      "First governance meeting using Insights data",
-      "Block reallocation discussions begin with evidence",
-      "Surgeon accountability established through transparency",
-    ],
-    roiConnection: blockValue > 0
-      ? `Block utilization improvements drive ${formatCurrency(blockValue)}/year in capacity value`
-      : "Block utilization improvement drives capacity value",
-    facilityNote: inputs?.block_utilization_pct < 60
-      ? `At ${inputs.block_utilization_pct}% utilization, you have significant capacity to recover`
-      : null,
+    outcomes: isGovernanceFocused
+      ? [
+          "Block committee has surgeon-level utilization data",
+          "Identify blocks that should be reallocated vs. released earlier",
+          "Reduce friction in allocation decisions with objective evidence",
+        ]
+      : [
+          "First governance meeting using Insights data",
+          "Block reallocation discussions begin with evidence",
+          "Surgeon accountability established through transparency",
+        ],
+    roiConnection: isGovernanceFocused
+      ? "Value comes from fairer block allocation and reduced governance friction - not from adding more cases (you're already filling the time)"
+      : blockValue > 0
+        ? `Block utilization improvements drive ${formatCurrency(blockValue)}/year in capacity value`
+        : "Block utilization improvement drives capacity value",
+    facilityNote: isGovernanceFocused
+      ? "Since you're already backfilling unused blocks, the goal is giving that time to surgeons who will USE it - reducing add-on scrambling and improving predictability."
+      : inputs?.block_utilization_pct < 60
+        ? `At ${inputs.block_utilization_pct}% utilization, you have significant capacity to recover`
+        : null,
   }
 
   // Phase 3: Process Improvement - heavily customized based on priorities
@@ -411,6 +457,9 @@ function ImplementationRoadmap({ isOpen, onClose, currentInputs, currentResults 
           <h2>Your Implementation Roadmap</h2>
           <p className="roadmap-subtitle">
             Customized path from Insights deployment to ROI realization
+            {analysis.profile === 'governance-focused' && (
+              <span className="roadmap-profile governance">Governance-Focused</span>
+            )}
             {analysis.profile === 'high-opportunity' && (
               <span className="roadmap-profile high">High Opportunity Facility</span>
             )}
@@ -548,11 +597,13 @@ function ImplementationRoadmap({ isOpen, onClose, currentInputs, currentResults 
               </div>
             </div>
             <p className="summary-note">
-              {analysis.profile === 'high-opportunity'
-                ? "Your facility profile suggests faster-than-average ROI realization with strong executive sponsorship."
-                : analysis.profile === 'optimized'
-                  ? "As a performance leader, focus on maintaining gains and finding incremental opportunities."
-                  : "Results vary based on executive sponsorship, governance engagement, and baseline metrics."}
+              {analysis.profile === 'governance-focused'
+                ? "Your ORs are already busy - value comes from fairer block allocation and governance efficiency, not case volume growth."
+                : analysis.profile === 'high-opportunity'
+                  ? "Your facility profile suggests faster-than-average ROI realization with strong executive sponsorship."
+                  : analysis.profile === 'optimized'
+                    ? "As a performance leader, focus on maintaining gains and finding incremental opportunities."
+                    : "Results vary based on executive sponsorship, governance engagement, and baseline metrics."}
             </p>
           </div>
         </div>

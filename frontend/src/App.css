@@ -1627,6 +1627,12 @@ body {
   border: 1px solid rgba(72, 187, 120, 0.5);
 }
 
+.roadmap-profile.governance {
+  background: rgba(159, 122, 234, 0.3);
+  color: #fff;
+  border: 1px solid rgba(159, 122, 234, 0.5);
+}
+
 /* Priority opportunities banner */
 .roadmap-priorities {
   background: linear-gradient(135deg, #ebf8ff 0%, #e6fffa 100%);
