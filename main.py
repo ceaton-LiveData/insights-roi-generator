@@ -40,7 +40,7 @@ class ChatResponse(BaseModel):
 
 class PitchRequest(BaseModel):
     audience: str  # cfo, ceo, coo, cno, chief_of_staff, or_manager
-    focus_area: Optional[str] = None  # surgeon_governance, cancellations, fcots, overtime, executive_visibility, general_efficiency
+    focus_areas: Optional[list[str]] = None  # List of: surgeon_governance, cancellations, fcots, overtime, executive_visibility, general_efficiency
     current_inputs: dict
     current_results: Optional[dict] = None
 
@@ -49,8 +49,8 @@ class PitchResponse(BaseModel):
     pitch: str
     audience: str
     audience_title: str
-    focus_area: Optional[str] = None
-    focus_area_label: Optional[str] = None
+    focus_areas: Optional[list[str]] = None
+    focus_area_labels: Optional[list[str]] = None
     tools_used: list[str]
     token_usage: dict
 
@@ -306,14 +306,14 @@ def prepare_pitch(
             current_inputs=request.current_inputs,
             current_results=request.current_results,
             tracker=tracker,
-            focus_area=request.focus_area,
+            focus_areas=request.focus_areas,
         )
 
         audiences = PitchAgent.get_available_audiences()
         audience_title = audiences.get(request.audience, request.audience)
 
-        focus_areas = PitchAgent.get_available_focus_areas()
-        focus_area_label = focus_areas.get(request.focus_area) if request.focus_area else None
+        all_focus_areas = PitchAgent.get_available_focus_areas()
+        focus_area_labels = [all_focus_areas.get(fa) for fa in (request.focus_areas or []) if fa in all_focus_areas]
 
         response_time_ms = int((time.time() - start_time) * 1000)
 
@@ -325,7 +325,7 @@ def prepare_pitch(
                 "or_count": request.current_inputs.get("or_count"),
                 "block_utilization_pct": request.current_inputs.get("block_utilization_pct"),
                 "cancellation_rate_pct": request.current_inputs.get("cancellation_rate_pct"),
-                "focus_area": request.focus_area,
+                "focus_areas": request.focus_areas,
             },
             tools_used=tools_used,
             response_time_ms=response_time_ms,
@@ -336,8 +336,8 @@ def prepare_pitch(
             pitch=pitch_content,
             audience=request.audience,
             audience_title=audience_title,
-            focus_area=request.focus_area,
-            focus_area_label=focus_area_label,
+            focus_areas=request.focus_areas,
+            focus_area_labels=focus_area_labels if focus_area_labels else None,
             tools_used=tools_used,
             token_usage=tracker.get_summary().model_dump(),
         )
@@ -351,7 +351,7 @@ def prepare_pitch(
         UsageLogger.log_endpoint(
             session_id=x_session_id,
             endpoint="/pitch",
-            request_summary={"audience": request.audience, "focus_area": request.focus_area},
+            request_summary={"audience": request.audience, "focus_areas": request.focus_areas},
             response_time_ms=response_time_ms,
             success=False,
             error_message=str(e)
@@ -361,7 +361,7 @@ def prepare_pitch(
             pitch=f"Error preparing pitch: {str(e)}",
             audience=request.audience,
             audience_title=request.audience,
-            focus_area=request.focus_area,
+            focus_areas=request.focus_areas,
             tools_used=[],
             token_usage={"total_input": 0, "total_output": 0, "cost_usd": 0, "by_agent": {}},
         )

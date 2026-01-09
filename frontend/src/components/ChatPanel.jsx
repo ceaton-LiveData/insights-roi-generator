@@ -60,6 +60,7 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
   const [showPitchModal, setShowPitchModal] = useState(false)
   const [pitchStep, setPitchStep] = useState('audience') // 'audience' or 'focus'
   const [selectedAudience, setSelectedAudience] = useState(null)
+  const [selectedFocusAreas, setSelectedFocusAreas] = useState([])
   const [pitchLoading, setPitchLoading] = useState(false)
   const messagesEndRef = useRef(null)
 
@@ -128,23 +129,34 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
 
   const handleSelectAudience = (audience) => {
     setSelectedAudience(audience)
+    setSelectedFocusAreas([])
     setPitchStep('focus')
   }
 
-  const handlePreparePitch = async (focusArea = null) => {
+  const handleToggleFocusArea = (focusKey) => {
+    setSelectedFocusAreas(prev =>
+      prev.includes(focusKey)
+        ? prev.filter(k => k !== focusKey)
+        : [...prev, focusKey]
+    )
+  }
+
+  const handlePreparePitch = async () => {
     setShowPitchModal(false)
     setPitchStep('audience')
     setPitchLoading(true)
     setLoading(true)
 
     const audienceLabel = AUDIENCE_OPTIONS.find(a => a.key === selectedAudience)?.label
-    const focusLabel = focusArea ? FOCUS_AREA_OPTIONS.find(f => f.key === focusArea)?.label : null
+    const focusLabels = selectedFocusAreas.map(key =>
+      FOCUS_AREA_OPTIONS.find(f => f.key === key)?.label
+    ).filter(Boolean)
 
     // Add a system message showing what's happening
     setMessages(prev => [...prev, {
       role: 'user',
-      content: focusLabel
-        ? `Prepare my pitch for: ${audienceLabel} (Focus: ${focusLabel})`
+      content: focusLabels.length > 0
+        ? `Prepare my pitch for: ${audienceLabel} (Focus: ${focusLabels.join(', ')})`
         : `Prepare my pitch for: ${audienceLabel}`
     }])
 
@@ -154,7 +166,7 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
         headers: getSessionHeaders(),
         body: JSON.stringify({
           audience: selectedAudience,
-          focus_area: focusArea,
+          focus_areas: selectedFocusAreas.length > 0 ? selectedFocusAreas : null,
           current_inputs: currentInputs,
           current_results: currentResults,
         }),
@@ -174,7 +186,7 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
         toolsUsed: data.tools_used || [],
         isPitch: true,
         audienceTitle: data.audience_title,
-        focusAreaLabel: data.focus_area_label
+        focusAreaLabels: data.focus_area_labels || []
       }])
 
       // Update total cost
@@ -191,6 +203,7 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
       setPitchLoading(false)
       setLoading(false)
       setSelectedAudience(null)
+      setSelectedFocusAreas([])
     }
   }
 
@@ -198,6 +211,7 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
     setShowPitchModal(false)
     setPitchStep('audience')
     setSelectedAudience(null)
+    setSelectedFocusAreas([])
   }
 
   const handleClearChat = () => {
@@ -265,26 +279,31 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
                   </>
                 ) : (
                   <>
-                    <h4>What's their biggest challenge?</h4>
+                    <h4>What are their priorities?</h4>
                     <p className="pitch-modal-subtitle">
                       Pitching to: <strong>{AUDIENCE_OPTIONS.find(a => a.key === selectedAudience)?.label}</strong>
+                      <br />
+                      <span className="pitch-modal-hint">Select one or more (optional)</span>
                     </p>
                     <div className="focus-area-grid">
                       {FOCUS_AREA_OPTIONS.map(({ key, label }) => (
                         <button
                           key={key}
-                          className="focus-area-option"
-                          onClick={() => handlePreparePitch(key)}
+                          className={`focus-area-option ${selectedFocusAreas.includes(key) ? 'selected' : ''}`}
+                          onClick={() => handleToggleFocusArea(key)}
                         >
+                          <span className="focus-checkbox">{selectedFocusAreas.includes(key) ? '✓' : ''}</span>
                           {label}
                         </button>
                       ))}
                     </div>
                     <button
-                      className="pitch-modal-skip"
-                      onClick={() => handlePreparePitch(null)}
+                      className="pitch-modal-generate"
+                      onClick={handlePreparePitch}
                     >
-                      Skip - Generate general pitch
+                      {selectedFocusAreas.length > 0
+                        ? `Generate Pitch (${selectedFocusAreas.length} focus area${selectedFocusAreas.length > 1 ? 's' : ''})`
+                        : 'Generate General Pitch'}
                     </button>
                     <button
                       className="pitch-modal-back"
@@ -336,8 +355,8 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
                 {msg.isPitch && (
                   <div className="pitch-header">
                     Meeting Prep: {msg.audienceTitle}
-                    {msg.focusAreaLabel && (
-                      <span className="pitch-focus-label"> • {msg.focusAreaLabel}</span>
+                    {msg.focusAreaLabels && msg.focusAreaLabels.length > 0 && (
+                      <span className="pitch-focus-label"> • {msg.focusAreaLabels.join(', ')}</span>
                     )}
                   </div>
                 )}

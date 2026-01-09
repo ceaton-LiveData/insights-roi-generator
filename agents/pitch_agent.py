@@ -155,11 +155,12 @@ def _build_pitch_prompt(
     opportunity_data: dict,
     roi_data: dict,
     dashboard_guidance: dict | None = None,
-    focus_area: str | None = None
+    focus_areas: list[str] | None = None
 ) -> str:
     """Build the prompt for generating the pitch."""
     profile = AUDIENCE_PROFILES.get(audience, AUDIENCE_PROFILES["cfo"])
-    focus = FOCUS_AREAS.get(focus_area) if focus_area else None
+    # Get all focus area configs
+    focus_configs = [FOCUS_AREAS.get(fa) for fa in (focus_areas or []) if fa in FOCUS_AREAS]
 
     # Build dashboard guidance section if available
     dashboard_section = ""
@@ -175,16 +176,38 @@ def _build_pitch_prompt(
 - Example conversation: {playbook.get('conversations_enabled', ['N/A'])[0]}
 """
 
-    # Build focus area section if provided
+    # Build focus area section if provided (now supports multiple)
     focus_section = ""
-    if focus:
+    focus_labels = []
+    all_talking_points = []
+    all_preempt_objections = []
+
+    if focus_configs:
+        focus_labels = [fc['label'] for fc in focus_configs]
+        for fc in focus_configs:
+            all_talking_points.extend(fc['talking_points'])
+            all_preempt_objections.extend(fc['preempt_objections'])
+        # Dedupe objections
+        all_preempt_objections = list(dict.fromkeys(all_preempt_objections))
+
         focus_section = f"""
-PROSPECT'S PRIMARY CHALLENGE: {focus['label']}
-Pitch angle: {focus['pitch_angle']}
-Key talking points for this challenge:
-- {chr(10).join('- ' + tp for tp in focus['talking_points'])}
-Objections to preempt: {', '.join(focus['preempt_objections'])}
+PROSPECT'S KEY CHALLENGES: {', '.join(focus_labels)}
 """
+        for fc in focus_configs:
+            focus_section += f"""
+**{fc['label']}**
+- Pitch angle: {fc['pitch_angle']}
+- Talking points: {'; '.join(fc['talking_points'])}
+"""
+        focus_section += f"""
+Objections to preempt: {', '.join(all_preempt_objections)}
+"""
+
+    # Build challenge-specific instructions
+    challenge_hook = f" Focus on their key challenges: {', '.join(focus_labels)}." if focus_labels else ""
+    challenge_points = f" Lead with points related to: {', '.join(focus_labels)}." if focus_labels else ""
+    challenge_dashboards = f" Emphasize dashboards that address: {', '.join(focus_labels)}." if focus_labels else ""
+    challenge_objections = f" Include responses to: {', '.join(all_preempt_objections)}." if all_preempt_objections else ""
 
     return f"""You are preparing a sales pitch for LiveData Insights ($7,500/OR/year surgical analytics platform).
 
@@ -205,19 +228,19 @@ ROI CALCULATION:
 Generate a MEETING PREP CHEAT SHEET with these sections:
 
 ## Opening Hook
-One sentence that will grab this {profile['title']}'s attention based on their specific numbers.{' Focus on their primary challenge: ' + focus['label'] + '.' if focus else ''}
+One sentence that will grab this {profile['title']}'s attention based on their specific numbers.{challenge_hook}
 
 ## Key Points (3 bullets)
-The 3 most compelling points for this audience, with specific numbers from their data.{' Lead with points related to ' + focus['label'] + '.' if focus else ''}
+The 3 most compelling points for this audience, with specific numbers from their data.{challenge_points}
 
 ## How Insights Delivers This Value
-For this audience, explain HOW the dashboards help achieve these results. Reference specific dashboards and the conversations/actions they enable. This should NOT be generic - use the dashboard guidance provided above.{' Emphasize dashboards that address ' + focus['label'] + '.' if focus else ''}
+For this audience, explain HOW the dashboards help achieve these results. Reference specific dashboards and the conversations/actions they enable. This should NOT be generic - use the dashboard guidance provided above.{challenge_dashboards}
 
 ## The Ask
 What you're asking for in this meeting (next steps).
 
 ## Objection Responses
-For each likely objection, a 1-2 sentence response using their specific data.{' Include responses to: ' + ', '.join(focus['preempt_objections']) + '.' if focus else ''}
+For each likely objection, a 1-2 sentence response using their specific data.{challenge_objections}
 
 ## Numbers to Remember
 The 3-4 key numbers to have ready (formatted for easy reference).
@@ -242,7 +265,7 @@ class PitchAgent:
         current_inputs: dict,
         current_results: dict | None,
         tracker: TokenTracker,
-        focus_area: str | None = None,
+        focus_areas: list[str] | None = None,
     ) -> tuple[str, list[str]]:
         """
         Autonomously prepare a pitch for the specified audience.
@@ -252,15 +275,15 @@ class PitchAgent:
             current_inputs: Current ROI input values
             current_results: Current calculation results
             tracker: Token usage tracker
-            focus_area: Optional focus area key (surgeon_governance, cancellations, etc.)
+            focus_areas: Optional list of focus area keys (surgeon_governance, cancellations, etc.)
 
         Returns:
             Tuple of (pitch_content, tools_used)
         """
         tools_used = []
 
-        # Get focus area config if provided
-        focus_config = FOCUS_AREAS.get(focus_area) if focus_area else None
+        # Get focus area configs if provided
+        focus_configs = [FOCUS_AREAS.get(fa) for fa in (focus_areas or []) if fa in FOCUS_AREAS]
 
         # Step 1: Analyze the facility
         facility_data = execute_tool("analyze_facility", {}, current_inputs)
@@ -311,14 +334,18 @@ class PitchAgent:
         profile = AUDIENCE_PROFILES.get(audience, AUDIENCE_PROFILES["cfo"])
         dashboard_guidance = {}
 
-        # Determine which dashboards to fetch - focus area takes priority
-        if focus_config:
-            # Start with focus area dashboards, then add audience dashboards (deduped)
-            dashboards_to_fetch = list(focus_config.get("primary_dashboards", []))
+        # Determine which dashboards to fetch - focus areas take priority
+        dashboards_to_fetch = []
+        if focus_configs:
+            # Start with focus area dashboards (from all selected focus areas), then add audience dashboards (deduped)
+            for fc in focus_configs:
+                for d in fc.get("primary_dashboards", []):
+                    if d not in dashboards_to_fetch:
+                        dashboards_to_fetch.append(d)
             for d in profile.get("relevant_dashboards", []):
                 if d not in dashboards_to_fetch:
                     dashboards_to_fetch.append(d)
-            dashboards_to_fetch = dashboards_to_fetch[:4]  # Top 4 for more context
+            dashboards_to_fetch = dashboards_to_fetch[:5]  # Top 5 for more context with multiple focus areas
         else:
             dashboards_to_fetch = profile.get("relevant_dashboards", [])[:3]
 
@@ -334,12 +361,13 @@ class PitchAgent:
         # Step 5: Generate objection responses - include focus area objections
         objection_responses = {}
         objections_to_handle = list(profile["objections"][:2])  # Start with audience objections
-        if focus_config:
-            # Add focus-area specific objections
-            for obj in focus_config.get("preempt_objections", []):
-                if obj not in objections_to_handle:
-                    objections_to_handle.append(obj)
-            objections_to_handle = objections_to_handle[:4]  # Cap at 4
+        if focus_configs:
+            # Add focus-area specific objections from all selected focus areas
+            for fc in focus_configs:
+                for obj in fc.get("preempt_objections", []):
+                    if obj not in objections_to_handle:
+                        objections_to_handle.append(obj)
+            objections_to_handle = objections_to_handle[:5]  # Cap at 5 for multiple focus areas
 
         for objection in objections_to_handle:
             response = execute_tool(
@@ -353,7 +381,7 @@ class PitchAgent:
         # Step 6: Synthesize into pitch using LLM
         prompt = _build_pitch_prompt(
             audience, facility_data, opportunity_data, roi_data,
-            dashboard_guidance, focus_area
+            dashboard_guidance, focus_areas
         )
 
         response = self.client.messages.create(

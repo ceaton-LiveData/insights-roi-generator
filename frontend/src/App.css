@@ -1021,12 +1021,63 @@ body {
   color: #4a5568;
   transition: all 0.2s;
   text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .focus-area-option:hover {
   background: #edf2f7;
   border-color: #4299e1;
   color: #2b6cb0;
+}
+
+.focus-area-option.selected {
+  background: #ebf8ff;
+  border-color: #4299e1;
+  color: #2b6cb0;
+}
+
+.focus-checkbox {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #cbd5e0;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.focus-area-option.selected .focus-checkbox {
+  background: #4299e1;
+  border-color: #4299e1;
+  color: white;
+}
+
+.pitch-modal-hint {
+  font-size: 0.8rem;
+  color: #718096;
+}
+
+.pitch-modal-generate {
+  width: 100%;
+  padding: 0.75rem;
+  background: #4299e1;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: white;
+  margin-bottom: 0.5rem;
+  transition: all 0.2s;
+}
+
+.pitch-modal-generate:hover {
+  background: #3182ce;
 }
 
 .pitch-modal-skip {
