@@ -82,38 +82,6 @@ def health_check():
     return {"status": "ok"}
 
 
-@app.get("/debug/db")
-def debug_database():
-    """Test database connection and return status."""
-    from database import get_pool, get_connection, DATABASE_URL
-    import json
-
-    result = {
-        "database_url_set": bool(DATABASE_URL),
-        "pool_created": False,
-        "connection_test": False,
-        "write_test": False,
-        "error": None
-    }
-
-    try:
-        pool = get_pool()
-        result["pool_created"] = pool is not None
-
-        if pool:
-            with get_connection() as conn:
-                result["connection_test"] = conn is not None
-                if conn:
-                    with conn.cursor() as cur:
-                        cur.execute("INSERT INTO usage_logs (endpoint, request_summary) VALUES (%s, %s)",
-                                    ("/debug/db", json.dumps({"test": True})))
-                    result["write_test"] = True
-    except Exception as e:
-        result["error"] = str(e)
-
-    return result
-
-
 @app.post("/calculate", response_model=CalculateResponse)
 def calculate(
     inputs: ROIInput,
