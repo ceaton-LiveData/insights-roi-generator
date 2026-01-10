@@ -12,7 +12,7 @@ from agents.narrator import NarratorAgent
 from agents.pitch_agent import PitchAgent
 from agents.review_agent import ReviewAgent
 from benchmarks import BENCHMARKS
-from calculator import calculate_roi
+from calculator import calculate_roi, calculate_tiered_roi
 from database import init_database, UsageLogger
 from schemas import CalculateResponse, ROIInput
 from token_tracker import TokenTracker
@@ -89,12 +89,17 @@ def health_check():
 @app.post("/calculate", response_model=CalculateResponse)
 def calculate(
     inputs: ROIInput,
+    include_tiers: bool = False,
     x_session_id: Optional[str] = Header(None),
     user_agent: Optional[str] = Header(None)
 ):
     """
     Calculate ROI for all 3 scenarios.
     Pure math - no LLM calls - instant response.
+
+    Args:
+        inputs: ROI calculation inputs
+        include_tiers: If True, includes tiered product comparison (Insights, OR-Dashboard, Day-of Boards)
     """
     start_time = time.time()
 
@@ -104,12 +109,18 @@ def calculate(
 
     result = calculate_roi(inputs)
 
+    # Add tiered results if requested
+    if include_tiers:
+        tiered_results = calculate_tiered_roi(inputs)
+        result.tiered_results = tiered_results
+
     # Log the calculation
     response_time_ms = int((time.time() - start_time) * 1000)
     realistic = result.scenarios.get("realistic")
     results_summary = {
         "realistic_net_benefit": realistic.net_benefit if realistic else 0,
         "realistic_roi_percent": realistic.roi_percent if realistic else 0,
+        "include_tiers": include_tiers,
     }
     UsageLogger.log_calculate(
         session_id=x_session_id,
