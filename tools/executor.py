@@ -5,8 +5,8 @@ Tool executor - runs tools and returns results.
 from typing import Any
 
 from benchmarks import ASSUMPTIONS, BENCHMARKS, SCENARIOS
-from calculator import calculate_roi
-from schemas import ROIInput
+from calculator import calculate_roi, calculate_tiered_roi, DEFAULT_CAPTURE_RATES, TIER_LABELS
+from schemas import ProductTier, ROIInput
 
 
 def _fmt(n: float) -> str:
@@ -53,6 +53,8 @@ def execute_tool(tool_name: str, tool_input: dict, current_inputs: dict) -> dict
         return execute_get_dashboard_guidance(tool_input)
     elif tool_name == "explain_how_insights_helps":
         return _explain_how_insights_helps(tool_input)
+    elif tool_name == "compare_product_tiers":
+        return _compare_product_tiers(tool_input, current_inputs)
     else:
         return {"error": f"Unknown tool: {tool_name}"}
 
@@ -1269,3 +1271,120 @@ def _explain_how_insights_helps(tool_input: dict) -> dict:
         "typical_improvement": mapping['typical_improvement'],
         "primary_dashboard_guidance": dashboard_guidance.get("guidance") if dashboard_guidance.get("success") else None
     }
+
+
+def _compare_product_tiers(tool_input: dict, current_inputs: dict) -> dict:
+    """
+    Compare ROI across product tiers: Insights Only, +OR-Dashboard, +Day-of Boards.
+
+    Shows how each tier captures different percentages of potential value and
+    the incremental benefit of each add-on product.
+    """
+    scenario_name = tool_input.get("scenario", "realistic")
+
+    try:
+        roi_input = ROIInput(**current_inputs)
+        tiered_result = calculate_tiered_roi(roi_input)
+
+        scenario = tiered_result.scenarios.get(scenario_name)
+        if not scenario:
+            return {"success": False, "error": f"Unknown scenario: {scenario_name}"}
+
+        # Build formatted comparison summary
+        summary_parts = [
+            f"PRODUCT TIER COMPARISON ({scenario_name.upper()} SCENARIO)",
+            f"Facility: {current_inputs.get('or_count', 10)} ORs",
+            ""
+        ]
+
+        # Add tier comparison table
+        summary_parts.append("TIER COMPARISON:")
+        for tier in ProductTier:
+            tier_data = scenario.tiers[tier.value]
+            summary_parts.append(
+                f"  {tier_data.tier_label}:"
+            )
+            summary_parts.append(
+                f"    Annual Benefit: {_fmt(tier_data.annual_benefit)} | "
+                f"Cost: {_fmt(tier_data.annual_cost)} | "
+                f"Net: {_fmt(tier_data.net_benefit)} | "
+                f"ROI: {_pct(tier_data.roi_percent)}"
+            )
+
+        # Add incremental value analysis
+        summary_parts.append("")
+        summary_parts.append("INCREMENTAL VALUE OF ADD-ONS:")
+
+        inc_dashboard = scenario.incremental_value["or_dashboard"]
+        summary_parts.append(
+            f"  OR-Dashboard adds: {_fmt(inc_dashboard['incremental_annual_benefit'])}/year benefit "
+            f"for {_fmt(inc_dashboard['incremental_annual_cost'])}/year cost "
+            f"= {_fmt(inc_dashboard['incremental_net_benefit'])} net value"
+        )
+
+        inc_boards = scenario.incremental_value["day_of_boards"]
+        summary_parts.append(
+            f"  Day-of Boards adds: {_fmt(inc_boards['incremental_annual_benefit'])}/year benefit "
+            f"for {_fmt(inc_boards['incremental_annual_cost'])}/year cost "
+            f"= {_fmt(inc_boards['incremental_net_benefit'])} net value"
+        )
+
+        # Add capture rate explanation
+        summary_parts.append("")
+        summary_parts.append("WHY THE DIFFERENCE? (Capture Rates)")
+        summary_parts.append("Each product tier captures a different % of potential value:")
+        summary_parts.append("")
+        summary_parts.append("  Value Driver          | Insights | +Dashboard | +Boards")
+        summary_parts.append("  ----------------------|----------|------------|--------")
+
+        for driver, display_name in [
+            ("cancellation_reduction", "Cancellation Reduction"),
+            ("fcots_improvement", "FCOTS Improvement"),
+            ("turnover_reduction", "Turnover Reduction"),
+            ("data_accuracy", "Data Accuracy"),
+        ]:
+            rates = [
+                f"{int(getattr(DEFAULT_CAPTURE_RATES[ProductTier.INSIGHTS_ONLY], driver) * 100)}%",
+                f"{int(getattr(DEFAULT_CAPTURE_RATES[ProductTier.WITH_OR_DASHBOARD], driver) * 100)}%",
+                f"{int(getattr(DEFAULT_CAPTURE_RATES[ProductTier.WITH_DAY_OF_BOARDS], driver) * 100)}%",
+            ]
+            summary_parts.append(
+                f"  {display_name:<21} | {rates[0]:>8} | {rates[1]:>10} | {rates[2]:>6}"
+            )
+
+        summary_parts.append("")
+        summary_parts.append("KEY INSIGHTS:")
+        summary_parts.append("• OR-Dashboard adds real-time in-room visibility and automated timestamps")
+        summary_parts.append("• Day-of Boards enables PreOp readiness tracking to prevent cancellations")
+        summary_parts.append("• Block utilization value is 100% captured by Insights alone (governance-driven)")
+
+        return {
+            "success": True,
+            "summary": "\n".join(summary_parts),
+            "scenario": scenario_name,
+            "tiers": {
+                tier.value: {
+                    "label": scenario.tiers[tier.value].tier_label,
+                    "annual_benefit": scenario.tiers[tier.value].annual_benefit,
+                    "annual_cost": scenario.tiers[tier.value].annual_cost,
+                    "net_benefit": scenario.tiers[tier.value].net_benefit,
+                    "roi_percent": scenario.tiers[tier.value].roi_percent,
+                }
+                for tier in ProductTier
+            },
+            "incremental_value": {
+                "or_dashboard": inc_dashboard,
+                "day_of_boards": inc_boards,
+            },
+            "capture_rates": {
+                tier.value: {
+                    "cancellation_reduction": DEFAULT_CAPTURE_RATES[tier].cancellation_reduction,
+                    "fcots_improvement": DEFAULT_CAPTURE_RATES[tier].fcots_improvement,
+                    "turnover_reduction": DEFAULT_CAPTURE_RATES[tier].turnover_reduction,
+                    "data_accuracy": DEFAULT_CAPTURE_RATES[tier].data_accuracy,
+                }
+                for tier in ProductTier
+            },
+        }
+    except Exception as e:
+        return {"success": False, "error": str(e)}

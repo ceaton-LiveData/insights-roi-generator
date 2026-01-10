@@ -178,5 +178,20 @@ TOOL_DEFINITIONS = [
             },
             "required": ["improvement_goal"]
         }
+    },
+    {
+        "name": "compare_product_tiers",
+        "description": "Compare ROI across product tiers: Insights Only, +OR-Dashboard, +Day-of Boards. Use this when the user asks about adding OR-Dashboard or Day-of Boards, wants to see the value of add-on products, or asks 'what if we added OR-Dashboard?' or 'is Day-of Boards worth it?'. Shows how capture rates differ by product tier and the incremental value of each add-on.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "scenario": {
+                    "type": "string",
+                    "enum": ["conservative", "realistic", "optimistic"],
+                    "description": "Which scenario to show tier comparison for. Defaults to 'realistic' if not specified."
+                }
+            },
+            "required": []
+        }
     }
 ]
