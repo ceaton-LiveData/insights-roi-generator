@@ -22,12 +22,19 @@ from typing import Literal
 from benchmarks import ASSUMPTIONS, BENCHMARKS, SCENARIOS
 from schemas import (
     CalculateResponse,
+    CaptureRates,
     MetricsSnapshot,
+    ProductTier,
     ROIInput,
     ScenarioAssumptions,
     ScenarioBreakdown,
     ScenarioDetail,
     ScenarioResult,
+    TieredComparison,
+    TieredROIResult,
+    TieredScenarioBreakdown,
+    TieredScenarioResult,
+    TierPricing,
 )
 
 ScenarioType = Literal["conservative", "realistic", "optimistic"]
@@ -37,6 +44,55 @@ BLOCK_UTIL_CEILING = 85.0  # Don't project above this (access issues)
 FCOTS_TARGET = 90.0  # Best-in-class FCOTS
 TURNOVER_TARGET_MIN = 25.0  # Best-in-class turnover
 CANCELLATION_FLOOR = 2.0  # Best-in-class cancellation rate
+
+# ===== TIERED PRODUCT CONFIGURATION =====
+# Capture rates: percentage of potential value realized at each tier
+# Based on research showing analytics enables governance, real-time tools enable intervention
+DEFAULT_CAPTURE_RATES: dict[ProductTier, CaptureRates] = {
+    ProductTier.INSIGHTS_ONLY: CaptureRates(
+        block_utilization=1.0,       # Governance-driven, analytics delivers full value
+        cancellation_reduction=0.45,  # Shows patterns, but can't prevent day-of
+        fcots_improvement=0.40,       # Enables accountability, limited real-time impact
+        turnover_reduction=0.40,      # In-room problem, analytics alone limited
+        reporting_automation=1.0,     # Full automation value
+        data_accuracy=0.0,            # No automated timestamp capture
+    ),
+    ProductTier.WITH_OR_DASHBOARD: CaptureRates(
+        block_utilization=1.0,       # Same governance value
+        cancellation_reduction=0.45,  # Dashboard doesn't prevent cancellations
+        fcots_improvement=0.60,       # In-room awareness helps
+        turnover_reduction=0.80,      # Real-time coordination major impact
+        reporting_automation=1.0,     # Same automation value
+        data_accuracy=1.0,            # Automated timestamps at source
+    ),
+    ProductTier.WITH_DAY_OF_BOARDS: CaptureRates(
+        block_utilization=1.0,       # Same governance value
+        cancellation_reduction=0.95,  # PreOp readiness tracking prevents cancellations
+        fcots_improvement=0.95,       # PreOp board tracks readiness for on-time starts
+        turnover_reduction=0.85,      # Coordination across departments
+        reporting_automation=1.0,     # Same automation value
+        data_accuracy=1.0,            # Same as OR-Dashboard
+    ),
+}
+
+# Implementation delays (days before benefits begin)
+IMPLEMENTATION_DELAYS = {
+    "insights": 45,       # Nightly data loads, governance conversations begin
+    "or_dashboard": 90,   # In-room hardware, training, workflow adoption
+    "day_of_boards": 90,  # Integration, training across departments
+}
+
+# Data accuracy value assumptions
+DATA_ACCURACY_HOURS_PER_OR_PER_WEEK = 0.5  # Hours saved per OR per week
+DATA_ACCURACY_HOURLY_COST = 50.0           # Default hourly cost for data entry staff
+DATA_ACCURACY_CAPTURE_RATE = 0.80          # 80% of time savings realized
+
+# Tier display labels
+TIER_LABELS = {
+    ProductTier.INSIGHTS_ONLY: "Insights Only",
+    ProductTier.WITH_OR_DASHBOARD: "Insights + OR-Dashboard",
+    ProductTier.WITH_DAY_OF_BOARDS: "Insights + OR-Dashboard + Day-of Boards",
+}
 
 
 def _calculate_utilization_gap_discount(block_util: float, or_util: float) -> float:
@@ -433,6 +489,253 @@ def _calculate_single_scenario(
         lifetime_cost=round(lifetime_cost, 2),
         lifetime_net_benefit=round(lifetime_net_benefit, 2),
         lifetime_roi_percent=round(lifetime_roi_percent, 1),
+    )
+
+
+def _calculate_data_accuracy_value(or_count: int) -> float:
+    """
+    Calculate annual value from automated timestamp capture (OR-Dashboard feature).
+
+    OR-Dashboard captures milestones (wheels in, incision, close) in real-time,
+    eliminating manual data entry errors and saving staff time.
+
+    Formula: or_count × hours_saved_per_or_per_week × 52 weeks × hourly_cost × capture_rate
+    """
+    return (
+        or_count
+        * DATA_ACCURACY_HOURS_PER_OR_PER_WEEK
+        * 52  # weeks per year
+        * DATA_ACCURACY_HOURLY_COST
+        * DATA_ACCURACY_CAPTURE_RATE
+    )
+
+
+def _calculate_tier_cost(or_count: int, tier: ProductTier, pricing: TierPricing) -> float:
+    """Calculate annual cost for a given product tier."""
+    base_cost = or_count * pricing.insights_per_or
+
+    if tier == ProductTier.INSIGHTS_ONLY:
+        return base_cost
+    elif tier == ProductTier.WITH_OR_DASHBOARD:
+        return base_cost + (or_count * pricing.or_dashboard_per_or)
+    else:  # WITH_DAY_OF_BOARDS
+        return base_cost + (or_count * pricing.or_dashboard_per_or) + (or_count * pricing.day_of_boards_per_or)
+
+
+def _calculate_year1_factor(tier: ProductTier) -> float:
+    """
+    Calculate the fraction of Year 1 that benefits accrue based on implementation delay.
+
+    Insights benefits start after 45 days, OR-Dashboard/Day-of Boards after 90 days.
+    For combined tiers, we use a weighted approach based on value contribution.
+    """
+    insights_factor = (365 - IMPLEMENTATION_DELAYS["insights"]) / 365  # ~0.877
+
+    if tier == ProductTier.INSIGHTS_ONLY:
+        return insights_factor
+    else:
+        # For tiers with add-ons, the incremental value from add-ons has longer delay
+        # We return factors for each component separately in the tiered calculation
+        return insights_factor  # Base Insights factor; add-on factors applied separately
+
+
+def _calculate_tiered_scenario(
+    inputs: ROIInput,
+    scenario_name: ScenarioType,
+    tier: ProductTier,
+    base_result: ScenarioResult,
+    pricing: TierPricing,
+) -> TieredScenarioResult:
+    """
+    Calculate ROI for a single scenario at a specific product tier.
+
+    Takes the base (full potential) calculation and applies capture rates
+    to determine realized value at this tier.
+    """
+    capture_rates = DEFAULT_CAPTURE_RATES[tier]
+
+    # Get base values (before capture rates) from the full-potential calculation
+    base_breakdown = base_result.breakdown
+
+    # Calculate data accuracy value (only non-zero for tiers with OR-Dashboard)
+    full_data_accuracy_value = _calculate_data_accuracy_value(inputs.or_count)
+
+    # Apply capture rates to each value driver
+    captured_unlocked_capacity = base_breakdown.unlocked_capacity_revenue * capture_rates.block_utilization
+    captured_cancellation = base_breakdown.cancellation_protection * capture_rates.cancellation_reduction
+    captured_overtime = base_breakdown.overtime_savings * (
+        # Overtime savings come from both FCOTS and turnover - weight by typical contribution
+        (capture_rates.fcots_improvement + capture_rates.turnover_reduction) / 2
+    )
+    captured_reporting = base_breakdown.reporting_cost_savings * capture_rates.reporting_automation
+    captured_data_accuracy = full_data_accuracy_value * capture_rates.data_accuracy
+
+    # Total annual benefit after capture rates
+    annual_benefit = (
+        captured_unlocked_capacity
+        + captured_cancellation
+        + captured_overtime
+        + captured_reporting
+        + captured_data_accuracy
+    )
+
+    # Calculate costs
+    annual_cost = _calculate_tier_cost(inputs.or_count, tier, pricing)
+
+    # Calculate Year 1 values with implementation delay
+    # Insights portion uses 45-day delay factor
+    insights_year1_factor = (365 - IMPLEMENTATION_DELAYS["insights"]) / 365
+    addon_year1_factor = (365 - IMPLEMENTATION_DELAYS["or_dashboard"]) / 365
+
+    # Determine which benefits come from Insights vs add-ons
+    insights_benefit = (
+        captured_unlocked_capacity  # Block util is Insights-driven
+        + captured_reporting        # Reporting automation is Insights
+    )
+
+    # For tiers with add-ons, attribute incremental benefit to add-ons
+    if tier == ProductTier.INSIGHTS_ONLY:
+        year1_benefit = annual_benefit * insights_year1_factor
+    else:
+        # Insights-driven benefits use 45-day delay
+        # Add-on driven benefits use 90-day delay
+        addon_benefit = annual_benefit - insights_benefit
+        year1_benefit = (insights_benefit * insights_year1_factor) + (addon_benefit * addon_year1_factor)
+
+    # Year 1 cost includes implementation cost from inputs
+    year1_cost = annual_cost + inputs.implementation_cost
+
+    # ROI and payback calculations
+    net_benefit = annual_benefit - annual_cost
+    roi_percent = (net_benefit / annual_cost) * 100 if annual_cost > 0 else 0
+    payback_months = (annual_cost / (annual_benefit / 12)) if annual_benefit > 0 else 999
+
+    # Build notes for transparency
+    notes = []
+    if tier != ProductTier.INSIGHTS_ONLY:
+        notes.append(f"Insights benefits begin after {IMPLEMENTATION_DELAYS['insights']} days")
+        notes.append(f"Add-on benefits begin after {IMPLEMENTATION_DELAYS['or_dashboard']} days")
+
+    return TieredScenarioResult(
+        tier=tier,
+        tier_label=TIER_LABELS[tier],
+        annual_benefit=round(annual_benefit, 2),
+        annual_cost=round(annual_cost, 2),
+        net_benefit=round(net_benefit, 2),
+        roi_percent=round(roi_percent, 1),
+        payback_months=round(payback_months, 1),
+        breakdown=TieredScenarioBreakdown(
+            unlocked_capacity_revenue=round(captured_unlocked_capacity, 2),
+            cancellation_protection=round(captured_cancellation, 2),
+            overtime_savings=round(captured_overtime, 2),
+            reporting_cost_savings=round(captured_reporting, 2),
+            data_accuracy=round(captured_data_accuracy, 2),
+        ),
+        capture_rates_applied=capture_rates,
+        year1_benefit=round(year1_benefit, 2),
+        year1_cost=round(year1_cost, 2),
+        year1_net_benefit=round(year1_benefit - year1_cost, 2),
+        notes=notes,
+    )
+
+
+def _calculate_incremental_value(
+    lower_tier_result: TieredScenarioResult,
+    higher_tier_result: TieredScenarioResult,
+    pricing: TierPricing,
+    or_count: int,
+) -> dict:
+    """Calculate the incremental value of upgrading from one tier to the next."""
+    incremental_benefit = higher_tier_result.annual_benefit - lower_tier_result.annual_benefit
+    incremental_cost = higher_tier_result.annual_cost - lower_tier_result.annual_cost
+
+    return {
+        "incremental_annual_benefit": round(incremental_benefit, 2),
+        "incremental_annual_cost": round(incremental_cost, 2),
+        "incremental_net_benefit": round(incremental_benefit - incremental_cost, 2),
+        "incremental_roi_percent": round((incremental_benefit - incremental_cost) / incremental_cost * 100, 1) if incremental_cost > 0 else 0,
+    }
+
+
+def calculate_tiered_roi(
+    inputs: ROIInput,
+    pricing: TierPricing | None = None,
+) -> TieredROIResult:
+    """
+    Calculate ROI across all product tiers for all scenarios.
+
+    This function:
+    1. Calculates base (full potential) values using existing logic
+    2. Applies capture rates for each tier
+    3. Returns comparison across all tiers and scenarios
+
+    Args:
+        inputs: Validated ROI input parameters
+        pricing: Optional custom pricing (uses defaults if not provided)
+
+    Returns:
+        TieredROIResult with results for all scenarios and tiers
+    """
+    if pricing is None:
+        pricing = TierPricing()
+
+    scenarios: dict[ScenarioType, TieredComparison] = {}
+
+    for scenario_name in ["conservative", "realistic", "optimistic"]:
+        # Get base calculation (full potential value)
+        base_result = _calculate_single_scenario(inputs, scenario_name)
+
+        # Calculate for each tier
+        tier_results: dict[str, TieredScenarioResult] = {}
+        for tier in ProductTier:
+            tier_results[tier.value] = _calculate_tiered_scenario(
+                inputs, scenario_name, tier, base_result, pricing
+            )
+
+        # Calculate incremental values
+        incremental = {
+            "or_dashboard": _calculate_incremental_value(
+                tier_results[ProductTier.INSIGHTS_ONLY.value],
+                tier_results[ProductTier.WITH_OR_DASHBOARD.value],
+                pricing,
+                inputs.or_count,
+            ),
+            "day_of_boards": _calculate_incremental_value(
+                tier_results[ProductTier.WITH_OR_DASHBOARD.value],
+                tier_results[ProductTier.WITH_DAY_OF_BOARDS.value],
+                pricing,
+                inputs.or_count,
+            ),
+        }
+
+        scenarios[scenario_name] = TieredComparison(
+            scenario_name=scenario_name,
+            tiers=tier_results,
+            incremental_value=incremental,
+        )
+
+    # Build summary across all tiers (using realistic scenario as reference)
+    realistic = scenarios["realistic"]
+    summary = {
+        "realistic_scenario": {
+            "insights_only_net": realistic.tiers[ProductTier.INSIGHTS_ONLY.value].net_benefit,
+            "with_or_dashboard_net": realistic.tiers[ProductTier.WITH_OR_DASHBOARD.value].net_benefit,
+            "with_day_of_boards_net": realistic.tiers[ProductTier.WITH_DAY_OF_BOARDS.value].net_benefit,
+            "or_dashboard_incremental_value": realistic.incremental_value["or_dashboard"]["incremental_net_benefit"],
+            "day_of_boards_incremental_value": realistic.incremental_value["day_of_boards"]["incremental_net_benefit"],
+        },
+        "or_count": inputs.or_count,
+        "annual_costs": {
+            "insights_only": inputs.or_count * pricing.insights_per_or,
+            "with_or_dashboard": inputs.or_count * (pricing.insights_per_or + pricing.or_dashboard_per_or),
+            "with_day_of_boards": inputs.or_count * (pricing.insights_per_or + pricing.or_dashboard_per_or + pricing.day_of_boards_per_or),
+        },
+    }
+
+    return TieredROIResult(
+        scenarios=scenarios,
+        pricing=pricing,
+        summary=summary,
     )
 
 
