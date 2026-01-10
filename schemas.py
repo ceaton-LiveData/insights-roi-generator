@@ -33,6 +33,7 @@ class CaptureRates(BaseModel):
     turnover_reduction: float = Field(..., ge=0, le=1, description="Capture rate for turnover reduction value")
     reporting_automation: float = Field(..., ge=0, le=1, description="Capture rate for reporting automation value")
     data_accuracy: float = Field(..., ge=0, le=1, description="Capture rate for data accuracy value")
+    surgical_safety: float = Field(default=0, ge=0, le=1, description="Capture rate for surgical safety value (Active Time Out)")
 
 
 # --- Input Model ---
@@ -70,6 +71,14 @@ class ROIInput(BaseModel):
     contract_length_years: int = Field(default=3, ge=1, le=10, description="Contract length in years")
     benefit_retention_pct: float = Field(default=80, ge=0, le=100, description="Percentage of Year 1 benefits retained in subsequent years")
     implementation_cost: float = Field(default=0, ge=0, description="One-time Year 1 implementation costs ($)")
+
+    # OR-Dashboard specific inputs
+    compliance_documentation_value_per_case: float | None = Field(
+        default=None,
+        ge=0,
+        le=50,
+        description="Value per case from compliance documentation (Active Time Out). Combines time savings from automated documentation + risk mitigation from improved checklist compliance. Default: $15/case if not specified."
+    )
 
     @field_validator("or_cost_per_minute")
     @classmethod
@@ -220,6 +229,7 @@ class TieredScenarioBreakdown(BaseModel):
     overtime_savings: float = Field(..., description="Captured savings from reduced overtime ($)")
     reporting_cost_savings: float = Field(default=0, description="Captured savings from reduced manual reporting ($)")
     data_accuracy: float = Field(default=0, description="Captured savings from automated timestamp capture ($)")
+    surgical_safety: float = Field(default=0, description="Compliance documentation value from Active Time Out: time savings + risk mitigation ($)")
 
 
 class TieredScenarioResult(BaseModel):

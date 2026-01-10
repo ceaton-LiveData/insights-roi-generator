@@ -47,7 +47,10 @@ CANCELLATION_FLOOR = 2.0  # Best-in-class cancellation rate
 
 # ===== TIERED PRODUCT CONFIGURATION =====
 # Capture rates: percentage of potential value realized at each tier
-# Based on research showing analytics enables governance, real-time tools enable intervention
+# Based on actual product capabilities:
+# - Insights: Retrospective analytics, governance dashboards, reporting automation
+# - OR-Dashboard: In-room display, nurse clicker for timestamps, Active Time Out safety
+# - Day-of Boards: PreOp Board (readiness), Schedule Board (coordination), Family Board
 DEFAULT_CAPTURE_RATES: dict[ProductTier, CaptureRates] = {
     ProductTier.INSIGHTS_ONLY: CaptureRates(
         block_utilization=1.0,       # Governance-driven, analytics delivers full value
@@ -55,23 +58,26 @@ DEFAULT_CAPTURE_RATES: dict[ProductTier, CaptureRates] = {
         fcots_improvement=0.40,       # Enables accountability, limited real-time impact
         turnover_reduction=0.40,      # In-room problem, analytics alone limited
         reporting_automation=1.0,     # Full automation value
-        data_accuracy=0.0,            # No automated timestamp capture
+        data_accuracy=0.0,            # No timestamp capture tool
+        surgical_safety=0.0,          # No in-room safety tools
     ),
     ProductTier.WITH_OR_DASHBOARD: CaptureRates(
         block_utilization=1.0,       # Same governance value
-        cancellation_reduction=0.45,  # Dashboard doesn't prevent cancellations
-        fcots_improvement=0.60,       # In-room awareness helps
-        turnover_reduction=0.80,      # Real-time coordination major impact
+        cancellation_reduction=0.45,  # OR-Dashboard is in-room only, doesn't prevent cancellations
+        fcots_improvement=0.50,       # In-room display helps team stay aligned
+        turnover_reduction=0.50,      # In-room visibility helps, but Schedule Board needed for coordination
         reporting_automation=1.0,     # Same automation value
-        data_accuracy=1.0,            # Automated timestamps at source
+        data_accuracy=1.0,            # Nurse clicker captures timestamps directly into EHR
+        surgical_safety=1.0,          # Active Time Out ensures checklist compliance, reduces Never Events
     ),
     ProductTier.WITH_DAY_OF_BOARDS: CaptureRates(
         block_utilization=1.0,       # Same governance value
-        cancellation_reduction=0.95,  # PreOp readiness tracking prevents cancellations
-        fcots_improvement=0.95,       # PreOp board tracks readiness for on-time starts
-        turnover_reduction=0.85,      # Coordination across departments
+        cancellation_reduction=0.95,  # PreOp Board catches missing prerequisites hours before surgery
+        fcots_improvement=0.90,       # PreOp Board ensures patients arrive ready
+        turnover_reduction=0.85,      # Schedule Board shows real-time status to all staff
         reporting_automation=1.0,     # Same automation value
         data_accuracy=1.0,            # Same as OR-Dashboard
+        surgical_safety=1.0,          # Same as OR-Dashboard
     ),
 }
 
@@ -86,6 +92,23 @@ IMPLEMENTATION_DELAYS = {
 DATA_ACCURACY_HOURS_PER_OR_PER_WEEK = 0.5  # Hours saved per OR per week
 DATA_ACCURACY_HOURLY_COST = 50.0           # Default hourly cost for data entry staff
 DATA_ACCURACY_CAPTURE_RATE = 0.80          # 80% of time savings realized
+
+# Compliance documentation value (Active Time Out)
+# Active Time Out displays the surgical safety checklist for the whole team,
+# providing two types of value:
+# 1. TIME SAVINGS: Real-time documentation eliminates manual compliance logging
+#    - Circulating nurses typically spend 5-10 min per case on compliance documentation
+#    - Active Time Out captures checklist completion automatically
+#    - Estimated: 5 min/case × $1/min nursing time = ~$5/case in direct time savings
+# 2. RISK MITIGATION: Improved checklist compliance reduces Never Events
+#    - AHRQ estimates Never Events cost $17K-$200K+ per incident
+#    - Baseline rate: ~1 in 10,000-20,000 surgeries
+#    - Active Time Out makes compliance visible, reducing risk
+#    - Hard to quantify directly, but industry estimates $5-15/case in risk-adjusted value
+# Combined: $5 time savings + $10 risk mitigation = $15/case (conservative estimate)
+# This value is configurable via compliance_documentation_value_per_case input
+DEFAULT_COMPLIANCE_DOC_VALUE_PER_CASE = 15.0  # Default risk-adjusted value per case
+COMPLIANCE_DOC_CAPTURE_RATE = 0.75            # 75% of potential value realized
 
 # Tier display labels
 TIER_LABELS = {
@@ -264,6 +287,9 @@ def _calculate_single_scenario(
         unlocked_capacity_revenue = cases_added * inputs.revenue_per_case
 
     # ===== PRIMARY DRIVER 2: CANCELLATION REDUCTION → PROTECTED REVENUE =====
+    # Apply Insights-only capture rate (45%) since main cards show Insights pricing
+    insights_cancel_capture = DEFAULT_CAPTURE_RATES[ProductTier.INSIGHTS_ONLY].cancellation_reduction
+
     current_cancel_rate = inputs.cancellation_rate_pct / 100
     base_reduction_pct = scenario["cancellation_rate_reduction_pct"]
 
@@ -285,12 +311,16 @@ def _calculate_single_scenario(
     if inputs.use_contribution_margin and inputs.contribution_margin_pct:
         cancellation_protection = (
             cancellations_avoided * inputs.revenue_per_case * (inputs.contribution_margin_pct / 100)
+            * insights_cancel_capture
         )
     else:
-        cancellation_protection = cancellations_avoided * inputs.revenue_per_case
+        cancellation_protection = cancellations_avoided * inputs.revenue_per_case * insights_cancel_capture
 
     # ===== SECONDARY DRIVERS: FCOTS + TURNOVER → OVERTIME SAVINGS =====
-    # These improvements help finish the day on time, reducing overtime
+    # Apply Insights-only capture rates since main cards show Insights pricing
+    insights_fcots_capture = DEFAULT_CAPTURE_RATES[ProductTier.INSIGHTS_ONLY].fcots_improvement
+    insights_turnover_capture = DEFAULT_CAPTURE_RATES[ProductTier.INSIGHTS_ONLY].turnover_reduction
+    insights_overtime_capture = (insights_fcots_capture + insights_turnover_capture) / 2
 
     # FCOTS improvement - scaled based on current performance
     base_fcots_improvement_pp = scenario["fcots_improvement_pp"]
@@ -320,6 +350,7 @@ def _calculate_single_scenario(
         total_minutes_saved_per_year
         * inputs.or_cost_per_minute
         * assumptions["overtime_capture_rate"]
+        * insights_overtime_capture
     )
 
     # ===== REPORTING COST SAVINGS =====
@@ -355,8 +386,14 @@ def _calculate_single_scenario(
     # ROI based on Year 1 total cost
     roi_percent = (net_benefit / year_1_total_cost) * 100 if year_1_total_cost > 0 else 0
 
-    # Payback considers total Year 1 cost
-    payback_months = (year_1_total_cost / (annual_benefit / 12)) if annual_benefit > 0 else 999
+    # Payback considers total Year 1 cost + implementation delay
+    # Benefits don't start until after implementation period (45 days for Insights)
+    implementation_delay_months = IMPLEMENTATION_DELAYS["insights"] / 30
+    if annual_benefit > 0:
+        months_to_recover = year_1_total_cost / (annual_benefit / 12)
+        payback_months = implementation_delay_months + months_to_recover
+    else:
+        payback_months = 999
 
     # ===== LIFETIME VALUE =====
     # Year 1: Full annual benefit
@@ -510,6 +547,39 @@ def _calculate_data_accuracy_value(or_count: int) -> float:
     )
 
 
+def _calculate_compliance_documentation_value(
+    annual_cases: int,
+    value_per_case: float | None = None
+) -> float:
+    """
+    Calculate annual value from compliance documentation (Active Time Out).
+
+    Active Time Out displays the surgical safety checklist for the entire team,
+    providing two types of value:
+
+    1. TIME SAVINGS: Real-time documentation eliminates manual compliance logging
+       - Circulating nurses typically spend 5-10 min per case on compliance documentation
+       - Active Time Out captures checklist completion automatically
+       - Estimated: 5 min/case × $1/min nursing time = ~$5/case
+
+    2. RISK MITIGATION: Improved checklist compliance reduces Never Events
+       - AHRQ estimates Never Events cost $17K-$200K+ per incident
+       - Baseline rate: ~1 in 10,000-20,000 surgeries
+       - Industry estimates $5-15/case in risk-adjusted value
+
+    Default: $15/case (combined time savings + risk mitigation)
+    This value is configurable to allow facilities to adjust based on their situation.
+
+    Formula: annual_cases × value_per_case × capture_rate
+    """
+    effective_value = value_per_case if value_per_case is not None else DEFAULT_COMPLIANCE_DOC_VALUE_PER_CASE
+    return (
+        annual_cases
+        * effective_value
+        * COMPLIANCE_DOC_CAPTURE_RATE
+    )
+
+
 def _calculate_tier_cost(or_count: int, tier: ProductTier, pricing: TierPricing) -> float:
     """Calculate annual cost for a given product tier."""
     base_cost = or_count * pricing.insights_per_or
@@ -549,26 +619,47 @@ def _calculate_tiered_scenario(
     """
     Calculate ROI for a single scenario at a specific product tier.
 
-    Takes the base (full potential) calculation and applies capture rates
-    to determine realized value at this tier.
+    The base_result already has Insights capture rates applied. For the Insights tier,
+    we use those values directly. For higher tiers, we need to scale up from Insights
+    capture to the tier's capture rate.
     """
     capture_rates = DEFAULT_CAPTURE_RATES[tier]
+    insights_rates = DEFAULT_CAPTURE_RATES[ProductTier.INSIGHTS_ONLY]
 
-    # Get base values (before capture rates) from the full-potential calculation
+    # Get base values (these already have Insights capture rates applied)
     base_breakdown = base_result.breakdown
 
-    # Calculate data accuracy value (only non-zero for tiers with OR-Dashboard)
+    # Calculate OR-Dashboard specific values (not in base calculation)
     full_data_accuracy_value = _calculate_data_accuracy_value(inputs.or_count)
-
-    # Apply capture rates to each value driver
-    captured_unlocked_capacity = base_breakdown.unlocked_capacity_revenue * capture_rates.block_utilization
-    captured_cancellation = base_breakdown.cancellation_protection * capture_rates.cancellation_reduction
-    captured_overtime = base_breakdown.overtime_savings * (
-        # Overtime savings come from both FCOTS and turnover - weight by typical contribution
-        (capture_rates.fcots_improvement + capture_rates.turnover_reduction) / 2
+    full_compliance_doc_value = _calculate_compliance_documentation_value(
+        inputs.annual_cases,
+        inputs.compliance_documentation_value_per_case
     )
-    captured_reporting = base_breakdown.reporting_cost_savings * capture_rates.reporting_automation
+
+    # For Insights tier, use values directly (they already have correct capture rates)
+    # For higher tiers, scale from Insights capture to tier capture
+    if tier == ProductTier.INSIGHTS_ONLY:
+        captured_unlocked_capacity = base_breakdown.unlocked_capacity_revenue
+        captured_cancellation = base_breakdown.cancellation_protection
+        captured_overtime = base_breakdown.overtime_savings
+        captured_reporting = base_breakdown.reporting_cost_savings
+    else:
+        # Scale up from Insights capture to tier capture
+        # Formula: (value / insights_rate) * tier_rate
+        captured_unlocked_capacity = base_breakdown.unlocked_capacity_revenue  # 100% for all tiers
+        captured_cancellation = (
+            base_breakdown.cancellation_protection / insights_rates.cancellation_reduction
+            * capture_rates.cancellation_reduction
+        )
+        insights_overtime_rate = (insights_rates.fcots_improvement + insights_rates.turnover_reduction) / 2
+        tier_overtime_rate = (capture_rates.fcots_improvement + capture_rates.turnover_reduction) / 2
+        captured_overtime = (
+            base_breakdown.overtime_savings / insights_overtime_rate * tier_overtime_rate
+        )
+        captured_reporting = base_breakdown.reporting_cost_savings  # 100% for all tiers
+
     captured_data_accuracy = full_data_accuracy_value * capture_rates.data_accuracy
+    captured_compliance_doc = full_compliance_doc_value * capture_rates.surgical_safety
 
     # Total annual benefit after capture rates
     annual_benefit = (
@@ -577,6 +668,7 @@ def _calculate_tiered_scenario(
         + captured_overtime
         + captured_reporting
         + captured_data_accuracy
+        + captured_compliance_doc
     )
 
     # Calculate costs
@@ -608,7 +700,20 @@ def _calculate_tiered_scenario(
     # ROI and payback calculations
     net_benefit = annual_benefit - annual_cost
     roi_percent = (net_benefit / annual_cost) * 100 if annual_cost > 0 else 0
-    payback_months = (annual_cost / (annual_benefit / 12)) if annual_benefit > 0 else 999
+
+    # Payback includes implementation delay before benefits start
+    # Insights: 45 days, OR-Dashboard/Day-of Boards: 90 days
+    if tier == ProductTier.INSIGHTS_ONLY:
+        implementation_delay_months = IMPLEMENTATION_DELAYS["insights"] / 30
+    else:
+        # For tiers with add-ons, use the longer delay since full benefits require add-ons
+        implementation_delay_months = IMPLEMENTATION_DELAYS["or_dashboard"] / 30
+
+    if annual_benefit > 0:
+        months_to_recover = annual_cost / (annual_benefit / 12)
+        payback_months = implementation_delay_months + months_to_recover
+    else:
+        payback_months = 999
 
     # Build notes for transparency
     notes = []
@@ -630,6 +735,7 @@ def _calculate_tiered_scenario(
             overtime_savings=round(captured_overtime, 2),
             reporting_cost_savings=round(captured_reporting, 2),
             data_accuracy=round(captured_data_accuracy, 2),
+            surgical_safety=round(captured_compliance_doc, 2),  # Now compliance documentation value
         ),
         capture_rates_applied=capture_rates,
         year1_benefit=round(year1_benefit, 2),

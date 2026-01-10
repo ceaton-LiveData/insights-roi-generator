@@ -13,6 +13,9 @@ export const TOOLTIPS = {
 
   // Implementation & Contract inputs
   implementation_cost: "One-time costs incurred in Year 1 for implementation, such as IT integration, training, change management, or consulting fees. Enter $0 if no additional implementation costs beyond the Insights subscription.",
+
+  // OR-Dashboard specific inputs
+  compliance_documentation_value_per_case: "Value per case from compliance documentation (Active Time Out). Combines two benefits: (1) TIME SAVINGS: Real-time documentation eliminates ~5 min/case of manual compliance logging. (2) RISK MITIGATION: Improved checklist compliance reduces Never Events. Default: $15/case ($5 time savings + $10 risk mitigation). Adjust based on your facility's documentation burden and risk profile.",
   reporting_hours_per_week: "Hours per week your team spends on manual OR reporting and analytics. Insights automates much of this work. Range: 5-20 hours typical.",
   reporting_hourly_cost: "Fully-loaded hourly cost of staff time spent on reporting. Internal staff: $35-55/hr. External consultants: $150-250/hr. Source: BLS Healthcare Data Analyst wages.",
   contract_length_years: "Length of the Insights contract in years. Used to calculate lifetime value of the investment.",
@@ -29,10 +32,10 @@ export const TOOLTIPS = {
   year_1_total_cost: "Total Year 1 investment: Annual subscription cost plus any one-time implementation costs. Years 2+ only incur the annual subscription cost.",
 
   // Breakdown tooltips
-  unlocked_capacity_revenue: "Revenue from additional cases made possible by improved block utilization. Only counts whole cases that fit in unlocked time. Assumes only 15% of unlocked time actually gets filled due to scheduling friction.",
-  cancellation_protection: "Revenue protected by reducing cancellations. Based on cases that would have cancelled but now proceed due to pattern visibility and process improvements.",
-  overtime_savings: "Cost savings from reduced overtime. Based on finishing closer to scheduled end times. Assumes only 15% of time saved translates to actual overtime reduction.",
-  reporting_cost_savings: "Cost savings from automated reporting. Insights replaces manual report building and data analysis. Assumes 50% of reporting time is captured (some manual work remains).",
+  unlocked_capacity_revenue: "Revenue from additional cases made possible by improved block utilization. Formula: Hours Unlocked × 15% Fill Rate ÷ 1.5 hr/case × Revenue per Case. Full value captured by Insights (governance-driven).",
+  cancellation_protection: "Revenue protected by reducing cancellations. Formula: Cancellations Avoided × Revenue per Case × 45% Capture Rate. Insights shows patterns but can't prevent same-day cancellations (Day-of Boards captures 95%).",
+  overtime_savings: "Cost savings from reduced overtime. Formula: Minutes Saved × OR Cost/Min × 15% Overtime Capture × 40% Insights Capture. Insights enables accountability but has limited real-time impact (Day-of Boards captures 85-90%).",
+  reporting_cost_savings: "Cost savings from automated reporting. Formula: Reporting Hours/Week × 52 × Hourly Cost × 50%. Insights automates most report building (full capture).",
 
   // Lifetime value tooltips
   lifetime_benefit: "Total projected benefit over the full contract term. Year 1 at full value, subsequent years at the benefit retention rate.",

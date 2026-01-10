@@ -1,7 +1,12 @@
+import { useState } from 'react'
 import Tooltip from './Tooltip'
 import { TOOLTIPS } from '../data/tooltips'
 
 function InputForm({ inputs, onChange, onCalculate, onAnalyze, loading }) {
+  const [showReporting, setShowReporting] = useState(true)
+  const [showImplementation, setShowImplementation] = useState(false)
+  const [showOrDashboard, setShowOrDashboard] = useState(false)
+
   const handleChange = (field) => (e) => {
     const value = e.target.type === 'number' ? parseFloat(e.target.value) || 0 : e.target.value
     onChange(field, value)
@@ -150,82 +155,125 @@ function InputForm({ inputs, onChange, onCalculate, onAnalyze, loading }) {
 
       </div>
 
-      <h2 className="section-title">Implementation & Contract</h2>
+      <h2
+        className="section-title collapsible"
+        onClick={() => setShowReporting(!showReporting)}
+      >
+        <span className={`collapse-icon ${showReporting ? 'expanded' : ''}`}>▶</span>
+        Reporting & Projections
+      </h2>
 
-      <div className="form-grid">
-        <div className="form-group">
-          <label>
-            Year 1 Implementation Cost ($)
-            <Tooltip text={TOOLTIPS.implementation_cost} />
-          </label>
-          <input
-            type="number"
-            value={inputs.implementation_cost}
-            onChange={handleChange('implementation_cost')}
-            min="0"
-            step="1000"
-          />
+      {showReporting && (
+        <div className="form-grid">
+          <div className="form-group">
+            <label>
+              Reporting Hours/Week
+              <Tooltip text={TOOLTIPS.reporting_hours_per_week} />
+            </label>
+            <input
+              type="number"
+              value={inputs.reporting_hours_per_week}
+              onChange={handleChange('reporting_hours_per_week')}
+              min="0"
+              max="80"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>
+              Reporting Hourly Cost ($)
+              <Tooltip text={TOOLTIPS.reporting_hourly_cost} />
+            </label>
+            <input
+              type="number"
+              value={inputs.reporting_hourly_cost}
+              onChange={handleChange('reporting_hourly_cost')}
+              min="0"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>
+              Contract Length (years)
+              <Tooltip text={TOOLTIPS.contract_length_years} />
+            </label>
+            <input
+              type="number"
+              value={inputs.contract_length_years}
+              onChange={handleChange('contract_length_years')}
+              min="1"
+              max="10"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>
+              Benefit Retention (%)
+              <Tooltip text={TOOLTIPS.benefit_retention_pct} />
+            </label>
+            <input
+              type="number"
+              value={inputs.benefit_retention_pct}
+              onChange={handleChange('benefit_retention_pct')}
+              min="0"
+              max="100"
+            />
+          </div>
         </div>
-      </div>
+      )}
 
-      <h2 className="section-title">Reporting & Projections</h2>
+      <h2
+        className="section-title collapsible"
+        onClick={() => setShowImplementation(!showImplementation)}
+      >
+        <span className={`collapse-icon ${showImplementation ? 'expanded' : ''}`}>▶</span>
+        Implementation & Contract
+      </h2>
 
-      <div className="form-grid">
-        <div className="form-group">
-          <label>
-            Reporting Hours/Week
-            <Tooltip text={TOOLTIPS.reporting_hours_per_week} />
-          </label>
-          <input
-            type="number"
-            value={inputs.reporting_hours_per_week}
-            onChange={handleChange('reporting_hours_per_week')}
-            min="0"
-            max="80"
-          />
+      {showImplementation && (
+        <div className="form-grid">
+          <div className="form-group">
+            <label>
+              Year 1 Implementation Cost ($)
+              <Tooltip text={TOOLTIPS.implementation_cost} />
+            </label>
+            <input
+              type="number"
+              value={inputs.implementation_cost}
+              onChange={handleChange('implementation_cost')}
+              min="0"
+              step="1000"
+            />
+          </div>
         </div>
+      )}
 
-        <div className="form-group">
-          <label>
-            Reporting Hourly Cost ($)
-            <Tooltip text={TOOLTIPS.reporting_hourly_cost} />
-          </label>
-          <input
-            type="number"
-            value={inputs.reporting_hourly_cost}
-            onChange={handleChange('reporting_hourly_cost')}
-            min="0"
-          />
-        </div>
+      <h2
+        className="section-title collapsible"
+        onClick={() => setShowOrDashboard(!showOrDashboard)}
+      >
+        <span className={`collapse-icon ${showOrDashboard ? 'expanded' : ''}`}>▶</span>
+        OR-Dashboard Settings (Optional)
+      </h2>
 
-        <div className="form-group">
-          <label>
-            Contract Length (years)
-            <Tooltip text={TOOLTIPS.contract_length_years} />
-          </label>
-          <input
-            type="number"
-            value={inputs.contract_length_years}
-            onChange={handleChange('contract_length_years')}
-            min="1"
-            max="10"
-          />
+      {showOrDashboard && (
+        <div className="form-grid">
+          <div className="form-group">
+            <label>
+              Compliance Doc Value ($/case)
+              <Tooltip text={TOOLTIPS.compliance_documentation_value_per_case} />
+            </label>
+            <input
+              type="number"
+              value={inputs.compliance_documentation_value_per_case || ''}
+              onChange={handleChange('compliance_documentation_value_per_case')}
+              placeholder="15 (default)"
+              min="0"
+              max="50"
+            />
+          </div>
         </div>
-
-        <div className="form-group">
-          <label>
-            Benefit Retention (%)
-            <Tooltip text={TOOLTIPS.benefit_retention_pct} />
-          </label>
-          <input
-            type="number"
-            value={inputs.benefit_retention_pct}
-            onChange={handleChange('benefit_retention_pct')}
-            min="0"
-            max="100"
-          />
-        </div>
-      </div>
+      )}
 
       <div className="button-group">
         <button

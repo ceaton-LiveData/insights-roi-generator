@@ -193,5 +193,20 @@ TOOL_DEFINITIONS = [
             },
             "required": []
         }
+    },
+    {
+        "name": "get_product_info",
+        "description": "Get detailed information about LiveData products. Use this when the user asks about what a product does, its features, pricing, or how it works.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "product": {
+                    "type": "string",
+                    "enum": ["insights", "or_dashboard", "day_of_boards", "all"],
+                    "description": "Which product to get info about: insights, or_dashboard, day_of_boards, or all for overview"
+                }
+            },
+            "required": ["product"]
+        }
     }
 ]

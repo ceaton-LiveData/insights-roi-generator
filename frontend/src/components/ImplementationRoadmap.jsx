@@ -1,5 +1,33 @@
 import { useState, useMemo } from 'react'
 
+// Product tier options
+const PRODUCT_TIERS = {
+  insights_only: {
+    key: 'insights_only',
+    label: 'Insights Only',
+    shortLabel: 'Insights',
+    price: '$7,500/OR/year',
+    implementationDays: 45,
+    description: 'Retrospective analytics & governance dashboards',
+  },
+  with_or_dashboard: {
+    key: 'with_or_dashboard',
+    label: 'Insights + OR-Dashboard',
+    shortLabel: '+Dashboard',
+    price: '$12,000/OR/year',
+    implementationDays: 90,
+    description: 'Add real-time in-room displays and automated timestamps',
+  },
+  with_day_of_boards: {
+    key: 'with_day_of_boards',
+    label: 'Insights + OR-Dashboard + Day-of Boards',
+    shortLabel: '+Boards',
+    price: '$15,000/OR/year',
+    implementationDays: 90,
+    description: 'Add PreOp, Schedule, and Family coordination boards',
+  },
+}
+
 // Industry benchmarks for comparison
 const BENCHMARKS = {
   block_utilization_pct: { good: 75, average: 65, poor: 55 },
@@ -52,6 +80,50 @@ const DASHBOARD_VALUES = {
     insightsValue: "Self-service access to operational data, eliminating manual data pulls and Excel report building",
     howItHelps: "Frees up analyst time for value-added work instead of routine reporting",
     typicalImpact: "Saves 5-15 hours per week in manual reporting time",
+  },
+  // OR-Dashboard specific
+  or_dashboard_display: {
+    name: "OR-Dashboard Wall Display",
+    insightsValue: "Wall-mounted monitor showing real-time case status, integrating EHR, anesthesia systems, and physiological monitoring",
+    howItHelps: "Entire surgical team sees the same information - from OR setup through procedure to room clean. Reduces interruptions and keeps team aligned",
+    typicalImpact: "Improved team communication, reduced documentation burden",
+    tier: 'with_or_dashboard',
+  },
+  nurse_clicker: {
+    name: "Handheld Clicker for Timestamps",
+    insightsValue: "Nurses capture milestones (wheels in, incision, close, wheels out) via handheld clicker directly into patient records",
+    howItHelps: "Eliminates double documentation and after-the-fact data entry. Timestamps are accurate to the minute, making surgeon scorecards trusted",
+    typicalImpact: "0.5 hours/OR/week saved, 95%+ timestamp accuracy",
+    tier: 'with_or_dashboard',
+  },
+  active_timeout: {
+    name: "Active Time Out",
+    insightsValue: "Safe surgery checklist displayed on wall monitor for entire team to see. Documents compliance in real-time",
+    howItHelps: "Ensures completion of safety protocols before incision. Joint Commission recognized. Prevents Never Events like wrong-site surgery",
+    typicalImpact: "Improved safety culture, documented compliance for regulatory requirements",
+    tier: 'with_or_dashboard',
+  },
+  // Day-of Boards specific
+  preop_board: {
+    name: "PreOp Board",
+    insightsValue: "Displays patient readiness status: procedure details, staff assignments, OR readiness, preoperative milestones (consent, labs, anesthesia eval, H&P)",
+    howItHelps: "Staff see remaining safety requirements at a glance. Catches missing items hours before surgery - not when patient arrives at OR",
+    typicalImpact: "50% reduction in day-of cancellations due to missing items, improved on-time starts",
+    tier: 'with_day_of_boards',
+  },
+  schedule_board: {
+    name: "OR-Schedule Board",
+    insightsValue: "Real-time surgical schedule with drag-and-drop adjustments. Automatically updates as cases progress. Predicts end times at 3, 5, 7, 9 PM",
+    howItHelps: "Managers adjust schedules while keeping staff informed. All teams (EVS, nursing, anesthesia) see the same real-time status",
+    typicalImpact: "Reduced unplanned overtime, optimized OR utilization, improved turnover coordination",
+    tier: 'with_day_of_boards',
+  },
+  family_board: {
+    name: "Family Waiting Board",
+    insightsValue: "HIPAA-compliant display in waiting areas. Families receive identification codes to track their loved one's surgical progress",
+    howItHelps: "Eases stress for waiting families with visual updates. Staff can focus on clinical care rather than repetitive status questions",
+    typicalImpact: "Improved patient satisfaction scores, reduced nursing interruptions",
+    tier: 'with_day_of_boards',
   },
 }
 
@@ -189,10 +261,13 @@ function formatCurrency(value) {
   return `$${value.toFixed(0)}`
 }
 
-// Generate dynamic phases based on facility analysis
-function generateDynamicPhases(inputs, results, analysis) {
+// Generate dynamic phases based on facility analysis and selected tier
+function generateDynamicPhases(inputs, results, analysis, selectedTier = 'insights_only') {
   const { priorities, profile, edgeCases } = analysis
   const isGovernanceFocused = profile === 'governance-focused'
+  const tierInfo = PRODUCT_TIERS[selectedTier]
+  const hasOrDashboard = selectedTier !== 'insights_only'
+  const hasDayOfBoards = selectedTier === 'with_day_of_boards'
 
   // Extract ROI values from results if available
   let blockValue = 0
@@ -212,44 +287,117 @@ function generateDynamicPhases(inputs, results, analysis) {
   const priorityDashboards = new Set()
   priorities.forEach(p => p.dashboards.forEach(d => priorityDashboards.add(d)))
 
-  // Phase 1: Baseline & Discovery - always the same structure but with facility context
+  // Phase 1: Baseline & Discovery - varies by tier
+  const phase1Timeline = hasOrDashboard
+    ? (inputs?.or_count > 15 ? "Weeks 1-8" : "Weeks 1-6")
+    : (inputs?.or_count > 15 ? "Weeks 1-6" : "Weeks 1-4")
+
+  const phase1Dashboards = [
+    {
+      name: DASHBOARD_VALUES.block_utilization.name,
+      action: isGovernanceFocused
+        ? `Document which surgeons underutilize blocks (${inputs?.block_utilization_pct || '--'}% overall) while ORs stay busy (${inputs?.prime_time_utilization_pct || '--'}% OR util)`
+        : `Establish baseline: currently at ${inputs?.block_utilization_pct || '--'}% utilization`,
+      insightsValue: DASHBOARD_VALUES.block_utilization.insightsValue,
+      isPriority: priorityDashboards.has('block_utilization'),
+    },
+    {
+      name: DASHBOARD_VALUES.executive_summary.name,
+      action: "Create leadership-ready baseline across all KPIs",
+      insightsValue: DASHBOARD_VALUES.executive_summary.insightsValue,
+      isPriority: false,
+    },
+  ]
+
+  // Add OR-Dashboard specific setup in Phase 1
+  if (hasOrDashboard) {
+    phase1Dashboards.push({
+      name: DASHBOARD_VALUES.or_dashboard_display.name,
+      action: `Install wall-mounted displays in ${inputs?.or_count || 'all'} ORs, integrate with EHR and anesthesia systems`,
+      insightsValue: DASHBOARD_VALUES.or_dashboard_display.insightsValue,
+      isPriority: true,
+      tier: 'or_dashboard',
+    })
+    phase1Dashboards.push({
+      name: DASHBOARD_VALUES.nurse_clicker.name,
+      action: "Deploy handheld clickers, train nurses on milestone capture workflow",
+      insightsValue: DASHBOARD_VALUES.nurse_clicker.insightsValue,
+      isPriority: true,
+      tier: 'or_dashboard',
+    })
+    phase1Dashboards.push({
+      name: DASHBOARD_VALUES.active_timeout.name,
+      action: "Configure Active Time Out checklist and integrate with existing safety protocols",
+      insightsValue: DASHBOARD_VALUES.active_timeout.insightsValue,
+      isPriority: true,
+      tier: 'or_dashboard',
+    })
+  }
+
+  // Add Day-of Boards specific setup in Phase 1
+  if (hasDayOfBoards) {
+    phase1Dashboards.push({
+      name: DASHBOARD_VALUES.preop_board.name,
+      action: "Deploy PreOp Board, configure readiness indicators from EHR (consent, labs, H&P status)",
+      insightsValue: DASHBOARD_VALUES.preop_board.insightsValue,
+      isPriority: true,
+      tier: 'day_of_boards',
+    })
+    phase1Dashboards.push({
+      name: DASHBOARD_VALUES.schedule_board.name,
+      action: "Deploy OR-Schedule Board in charge nurse stations, control desk, and perioperative areas",
+      insightsValue: DASHBOARD_VALUES.schedule_board.insightsValue,
+      isPriority: true,
+      tier: 'day_of_boards',
+    })
+    phase1Dashboards.push({
+      name: DASHBOARD_VALUES.family_board.name,
+      action: "Install Family Waiting Board in waiting areas, configure HIPAA-compliant patient codes",
+      insightsValue: DASHBOARD_VALUES.family_board.insightsValue,
+      isPriority: false,
+      tier: 'day_of_boards',
+    })
+  }
+
+  const phase1Outcomes = isGovernanceFocused
+    ? [
+        "Data validation and accuracy confirmed",
+        "Surgeon-level utilization patterns documented",
+        "Block committee armed with objective data for allocation decisions",
+      ]
+    : [
+        "Data validation and accuracy confirmed",
+        "Baseline metrics documented for all KPIs",
+        `${priorities.length > 0 ? `${priorities.length} improvement opportunities identified` : 'Improvement opportunities identified'}`,
+      ]
+
+  if (hasOrDashboard) {
+    phase1Outcomes.push("OR-Dashboard displays operational in all ORs with EHR integration")
+    phase1Outcomes.push("Nurses trained on handheld clicker workflow for milestone capture")
+    phase1Outcomes.push("Active Time Out checklist configured and safety protocols integrated")
+  }
+  if (hasDayOfBoards) {
+    phase1Outcomes.push("PreOp Board showing patient readiness status with EHR integration")
+    phase1Outcomes.push("OR-Schedule Board deployed to charge nurse stations and control desk")
+    phase1Outcomes.push("Family Waiting Board operational in waiting areas")
+  }
+
   const phase1 = {
     phase: 1,
-    title: "Baseline & Discovery",
-    timeline: inputs?.or_count > 15 ? "Weeks 1-6" : "Weeks 1-4",
-    description: isGovernanceFocused
-      ? `Connect ${inputs?.or_count || 'your'} ORs to Insights and document surgeon-level block utilization patterns`
-      : `Connect ${inputs?.or_count || 'your'} ORs to Insights and establish current performance baseline`,
-    dashboards: [
-      {
-        name: DASHBOARD_VALUES.block_utilization.name,
-        action: isGovernanceFocused
-          ? `Document which surgeons underutilize blocks (${inputs?.block_utilization_pct || '--'}% overall) while ORs stay busy (${inputs?.prime_time_utilization_pct || '--'}% OR util)`
-          : `Establish baseline: currently at ${inputs?.block_utilization_pct || '--'}% utilization`,
-        insightsValue: DASHBOARD_VALUES.block_utilization.insightsValue,
-        isPriority: priorityDashboards.has('block_utilization'),
-      },
-      {
-        name: DASHBOARD_VALUES.executive_summary.name,
-        action: "Create leadership-ready baseline across all KPIs",
-        insightsValue: DASHBOARD_VALUES.executive_summary.insightsValue,
-        isPriority: false,
-      },
-    ],
-    outcomes: isGovernanceFocused
-      ? [
-          "Data validation and accuracy confirmed",
-          "Surgeon-level utilization patterns documented",
-          "Block committee armed with objective data for allocation decisions",
-        ]
-      : [
-          "Data validation and accuracy confirmed",
-          "Baseline metrics documented for all KPIs",
-          `${priorities.length > 0 ? `${priorities.length} improvement opportunities identified` : 'Improvement opportunities identified'}`,
-        ],
+    title: hasOrDashboard ? "Baseline, Discovery & Hardware Setup" : "Baseline & Discovery",
+    timeline: phase1Timeline,
+    description: hasOrDashboard
+      ? `Connect ${inputs?.or_count || 'your'} ORs to Insights, deploy in-room displays${hasDayOfBoards ? ', and activate coordination boards' : ''}`
+      : isGovernanceFocused
+        ? `Connect ${inputs?.or_count || 'your'} ORs to Insights and document surgeon-level block utilization patterns`
+        : `Connect ${inputs?.or_count || 'your'} ORs to Insights and establish current performance baseline`,
+    dashboards: phase1Dashboards,
+    outcomes: phase1Outcomes,
     roiConnection: isGovernanceFocused
       ? "Establishes objective data for governance conversations - the foundation for fair block allocation"
-      : "Foundation for measuring improvement - establishes the 'before' snapshot",
+      : hasOrDashboard
+        ? "Automated timestamps provide accurate data; in-room displays enable real-time coordination"
+        : "Foundation for measuring improvement - establishes the 'before' snapshot",
     facilityNote: isGovernanceFocused
       ? edgeCases.highOrLowBlock?.message
       : profile === 'high-opportunity'
@@ -259,7 +407,7 @@ function generateDynamicPhases(inputs, results, analysis) {
           : null,
   }
 
-  // Phase 2: Governance Enablement - customize based on priorities
+  // Phase 2: Governance Enablement - customize based on priorities and tier
   const phase2Dashboards = [
     {
       name: DASHBOARD_VALUES.surgeon_scorecard.name,
@@ -279,6 +427,33 @@ function generateDynamicPhases(inputs, results, analysis) {
     },
   ]
 
+  // Add OR-Dashboard governance benefits
+  if (hasOrDashboard) {
+    phase2Dashboards.push({
+      name: "Real-Time Data Accuracy",
+      action: "Use OR-Dashboard timestamp data to validate case duration accuracy in scorecards",
+      insightsValue: "With nurse-captured timestamps via clickers, case duration data is accurate to the minute - no more disputes about actual vs. scheduled times",
+      isPriority: true,
+      tier: 'or_dashboard',
+    })
+  }
+
+  const phase2Outcomes = isGovernanceFocused
+    ? [
+        "Block committee has surgeon-level utilization data",
+        "Identify blocks that should be reallocated vs. released earlier",
+        "Reduce friction in allocation decisions with objective evidence",
+      ]
+    : [
+        "First governance meeting using Insights data",
+        "Block reallocation discussions begin with evidence",
+        "Surgeon accountability established through transparency",
+      ]
+
+  if (hasOrDashboard) {
+    phase2Outcomes.push("Case duration accuracy improved with real-time timestamps")
+  }
+
   const phase2 = {
     phase: 2,
     title: isGovernanceFocused ? "Block Governance & Fairness" : "Governance Enablement",
@@ -287,22 +462,14 @@ function generateDynamicPhases(inputs, results, analysis) {
       ? "Enable fair block allocation decisions - the ORs are busy, but is the time going to the right surgeons?"
       : "Enable data-driven governance conversations with objective, defensible metrics",
     dashboards: phase2Dashboards,
-    outcomes: isGovernanceFocused
-      ? [
-          "Block committee has surgeon-level utilization data",
-          "Identify blocks that should be reallocated vs. released earlier",
-          "Reduce friction in allocation decisions with objective evidence",
-        ]
-      : [
-          "First governance meeting using Insights data",
-          "Block reallocation discussions begin with evidence",
-          "Surgeon accountability established through transparency",
-        ],
+    outcomes: phase2Outcomes,
     roiConnection: isGovernanceFocused
       ? "Value comes from fairer block allocation and reduced governance friction - not from adding more cases (you're already filling the time)"
-      : blockValue > 0
-        ? `Block utilization improvements drive ${formatCurrency(blockValue)}/year in capacity value`
-        : "Block utilization improvement drives capacity value",
+      : hasOrDashboard
+        ? `Block utilization drives ${blockValue > 0 ? formatCurrency(blockValue) + '/year' : 'capacity value'}. Accurate timestamps enable trusted scorecards.`
+        : blockValue > 0
+          ? `Block utilization improvements drive ${formatCurrency(blockValue)}/year in capacity value`
+          : "Block utilization improvement drives capacity value",
     facilityNote: isGovernanceFocused
       ? "Since you're already backfilling unused blocks, the goal is giving that time to surgeons who will USE it - reducing add-on scrambling and improving predictability."
       : inputs?.block_utilization_pct < 60
@@ -358,19 +525,56 @@ function generateDynamicPhases(inputs, results, analysis) {
     })
   }
 
+  // Add OR-Dashboard specific process improvements
+  if (hasOrDashboard) {
+    phase3Dashboards.push({
+      name: DASHBOARD_VALUES.active_timeout.name,
+      action: "Monitor Active Time Out compliance and safety checklist completion rates",
+      insightsValue: DASHBOARD_VALUES.active_timeout.insightsValue,
+      isPriority: true,
+      tier: 'or_dashboard',
+    })
+  }
+
+  // Add Day-of Boards specific process improvements
+  if (hasDayOfBoards) {
+    phase3Dashboards.unshift({
+      name: DASHBOARD_VALUES.preop_board.name,
+      action: "Use readiness tracking to prevent cancellations - catch missing items 2+ hours before surgery",
+      insightsValue: DASHBOARD_VALUES.preop_board.insightsValue,
+      isPriority: true,
+      tier: 'day_of_boards',
+    })
+    phase3Dashboards.push({
+      name: DASHBOARD_VALUES.schedule_board.name,
+      action: "Use real-time schedule visibility to coordinate turnovers and reduce overtime",
+      insightsValue: DASHBOARD_VALUES.schedule_board.insightsValue,
+      isPriority: true,
+      tier: 'day_of_boards',
+    })
+  }
+
   const phase3Outcomes = []
-  if (inputs?.cancellation_rate_pct > 5) {
+  if (hasDayOfBoards) {
+    phase3Outcomes.push("PreOp Board catching missing prerequisites before surgery")
+    phase3Outcomes.push("OR-Schedule Board improving turnover coordination")
+  } else if (inputs?.cancellation_rate_pct > 5) {
     phase3Outcomes.push("Preventable cancellations reduced through pattern identification")
   }
   if (inputs?.fcots_pct < 85) {
     phase3Outcomes.push("FCOTS improvement initiatives driving accountability")
   }
-  if (inputs?.median_turnover_minutes > 30) {
+  if (hasOrDashboard && !hasDayOfBoards) {
+    phase3Outcomes.push("Active Time Out compliance documented")
+  } else if (inputs?.median_turnover_minutes > 30) {
     phase3Outcomes.push("Turnover best practices identified and shared")
   }
   if (phase3Outcomes.length === 0) {
     phase3Outcomes.push("Process metrics maintained at high performance")
     phase3Outcomes.push("Continuous monitoring prevents regression")
+  }
+  if (hasOrDashboard) {
+    phase3Outcomes.push("Staff adoption of OR-Dashboard at 80%+")
   }
 
   const phase3 = {
@@ -388,36 +592,75 @@ function generateDynamicPhases(inputs, results, analysis) {
       : null,
   }
 
-  // Phase 4: Sustained Performance
+  // Phase 4: Sustained Performance - customize based on tier
+  const phase4Dashboards = [
+    {
+      name: DASHBOARD_VALUES.executive_summary.name,
+      action: "Monthly leadership reviews with trend analysis",
+      insightsValue: DASHBOARD_VALUES.executive_summary.insightsValue,
+      isPriority: false,
+    },
+    {
+      name: DASHBOARD_VALUES.automated_reporting.name,
+      action: `Eliminate ${inputs?.reporting_hours_per_week || 5}+ hours/week of manual reporting`,
+      insightsValue: DASHBOARD_VALUES.automated_reporting.insightsValue,
+      isPriority: true,
+      potentialValue: reportingValue > 0 ? formatCurrency(reportingValue) : null,
+    },
+  ]
+
+  // Add OR-Dashboard sustained performance items
+  if (hasOrDashboard) {
+    phase4Dashboards.push({
+      name: "Active Time-Out Compliance",
+      action: "Enforce surgical safety protocols through prompted time-outs on OR-Dashboard",
+      insightsValue: "Active Time-Out feature prompts and documents safety checklist completion, reducing Never Events and improving Joint Commission compliance",
+      isPriority: true,
+      tier: 'or_dashboard',
+    })
+  }
+
+  // Add Day-of Boards sustained performance items
+  if (hasDayOfBoards) {
+    phase4Dashboards.push({
+      name: DASHBOARD_VALUES.family_board.name,
+      action: "Sustain patient satisfaction gains with automated family communication",
+      insightsValue: DASHBOARD_VALUES.family_board.insightsValue,
+      isPriority: false,
+      tier: 'day_of_boards',
+    })
+  }
+
+  const phase4Outcomes = [
+    "Monthly governance reviews institutionalized",
+    `${reportingValue > 0 ? formatCurrency(reportingValue) + '/year' : 'Significant hours'} in reporting time eliminated`,
+    "Continuous improvement culture established",
+  ]
+
+  if (hasOrDashboard) {
+    phase4Outcomes.push("Active Time-Out compliance documented for Joint Commission")
+    phase4Outcomes.push("Data accuracy sustained at 95%+ through real-time capture")
+  }
+
+  if (hasDayOfBoards) {
+    phase4Outcomes.push("Patient satisfaction scores improved via family communication")
+  }
+
   const phase4 = {
     phase: 4,
     title: "Sustained Performance",
     timeline: "Ongoing",
-    description: "Maintain gains through continuous monitoring and executive visibility",
-    dashboards: [
-      {
-        name: DASHBOARD_VALUES.executive_summary.name,
-        action: "Monthly leadership reviews with trend analysis",
-        insightsValue: DASHBOARD_VALUES.executive_summary.insightsValue,
-        isPriority: false,
-      },
-      {
-        name: DASHBOARD_VALUES.automated_reporting.name,
-        action: `Eliminate ${inputs?.reporting_hours_per_week || 5}+ hours/week of manual reporting`,
-        insightsValue: DASHBOARD_VALUES.automated_reporting.insightsValue,
-        isPriority: true,
-        potentialValue: reportingValue > 0 ? formatCurrency(reportingValue) : null,
-      },
-    ],
-    outcomes: [
-      "Monthly governance reviews institutionalized",
-      `${reportingValue > 0 ? formatCurrency(reportingValue) + '/year' : 'Significant hours'} in reporting time eliminated`,
-      "Continuous improvement culture established",
-    ],
+    description: hasOrDashboard
+      ? "Maintain gains through continuous monitoring, safety compliance, and executive visibility"
+      : "Maintain gains through continuous monitoring and executive visibility",
+    dashboards: phase4Dashboards,
+    outcomes: phase4Outcomes,
     roiConnection: totalValue > 0
-      ? `Sustained benefits deliver ${formatCurrency(totalValue * (inputs?.contract_length_years || 3))}/year over contract`
+      ? `Sustained benefits deliver ${formatCurrency(totalValue * (inputs?.contract_length_years || 3))} over ${inputs?.contract_length_years || 3}-year contract`
       : "Sustained benefits compound over multi-year engagement",
-    facilityNote: null,
+    facilityNote: hasOrDashboard
+      ? "OR-Dashboard's Active Time-Out feature provides ongoing safety compliance value beyond the operational ROI."
+      : null,
   }
 
   return [phase1, phase2, phase3, phase4]
@@ -426,12 +669,13 @@ function generateDynamicPhases(inputs, results, analysis) {
 function ImplementationRoadmap({ isOpen, onClose, currentInputs, currentResults }) {
   const [expandedPhase, setExpandedPhase] = useState(null)
   const [showDashboardDetail, setShowDashboardDetail] = useState(null)
+  const [selectedTier, setSelectedTier] = useState('insights_only')
 
   // Analyze facility and generate dynamic phases
   const analysis = useMemo(() => analyzeFacility(currentInputs), [currentInputs])
   const phases = useMemo(
-    () => generateDynamicPhases(currentInputs, currentResults, analysis),
-    [currentInputs, currentResults, analysis]
+    () => generateDynamicPhases(currentInputs, currentResults, analysis, selectedTier),
+    [currentInputs, currentResults, analysis, selectedTier]
   )
 
   if (!isOpen) return null
@@ -446,9 +690,33 @@ function ImplementationRoadmap({ isOpen, onClose, currentInputs, currentResults 
     setShowDashboardDetail(showDashboardDetail === dashboardName ? null : dashboardName)
   }
 
-  // Calculate summary metrics - field is annual_benefit, not total_annual_benefit
-  const totalValue = currentResults?.scenarios?.realistic?.annual_benefit || 0
+  // Calculate summary metrics based on selected tier
   const contractYears = currentInputs?.contract_length_years || 3
+  const tierInfo = PRODUCT_TIERS[selectedTier]
+
+  // Get tier-specific values from tiered_results if available
+  let totalValue = 0
+  let paybackMonths = 0
+  let lifetimeValue = 0
+
+  if (currentResults?.tiered_results?.scenarios?.realistic?.tiers?.[selectedTier]) {
+    const tierData = currentResults.tiered_results.scenarios.realistic.tiers[selectedTier]
+    totalValue = tierData.annual_benefit || 0
+    paybackMonths = tierData.payback_months || 0
+    // Calculate lifetime value: Year 1 full + Years 2+ at retention rate
+    const retentionRate = (currentInputs?.benefit_retention_pct || 80) / 100
+    lifetimeValue = totalValue + (totalValue * retentionRate * (contractYears - 1))
+  } else {
+    // Fallback to base calculation if tiered results not available
+    const realisticScenario = currentResults?.scenarios?.realistic
+    totalValue = realisticScenario?.annual_benefit || 0
+    paybackMonths = realisticScenario?.payback_months || 0
+    lifetimeValue = realisticScenario?.lifetime_benefit || (totalValue * contractYears)
+  }
+
+  // Timeline varies by tier due to implementation delays - but use actual payback
+  const implementationDays = tierInfo.implementationDays
+  const baselineMonths = (implementationDays / 30).toFixed(1)
 
   return (
     <div className="roadmap-overlay" onClick={onClose}>
@@ -470,6 +738,26 @@ function ImplementationRoadmap({ isOpen, onClose, currentInputs, currentResults 
           <button className="roadmap-close" onClick={onClose}>
             &times;
           </button>
+        </div>
+
+        {/* Tier Selector */}
+        <div className="tier-selector">
+          <label className="tier-selector-label">Product Configuration:</label>
+          <div className="tier-selector-buttons">
+            {Object.values(PRODUCT_TIERS).map((tier) => (
+              <button
+                key={tier.key}
+                className={`tier-selector-btn ${selectedTier === tier.key ? 'active' : ''}`}
+                onClick={() => setSelectedTier(tier.key)}
+              >
+                <span className="tier-btn-label">{tier.label}</span>
+                <span className="tier-btn-price">{tier.price}</span>
+              </button>
+            ))}
+          </div>
+          <p className="tier-selector-description">
+            {PRODUCT_TIERS[selectedTier].description}
+          </p>
         </div>
 
         {/* Priority Opportunities Banner */}
@@ -579,24 +867,33 @@ function ImplementationRoadmap({ isOpen, onClose, currentInputs, currentResults 
           </div>
 
           <div className="roadmap-summary">
-            <h4>Your ROI Timeline</h4>
+            <h4>Your ROI Timeline ({tierInfo.shortLabel})</h4>
             <div className="summary-metrics">
               <div className="summary-metric">
-                <span className="metric-value">1-2</span>
-                <span className="metric-label">months to baseline</span>
-              </div>
-              <div className="summary-metric">
-                <span className="metric-value">3-6</span>
-                <span className="metric-label">months to measurable ROI</span>
+                <span className="metric-value">{baselineMonths}</span>
+                <span className="metric-label">months to go-live</span>
               </div>
               <div className="summary-metric">
                 <span className="metric-value">
-                  {totalValue > 0 ? formatCurrency(totalValue * contractYears) : '---'}
+                  {paybackMonths > 0 ? paybackMonths.toFixed(1) : '---'}
+                </span>
+                <span className="metric-label">months to payback</span>
+              </div>
+              <div className="summary-metric">
+                <span className="metric-value">
+                  {lifetimeValue > 0 ? formatCurrency(lifetimeValue) : '---'}
                 </span>
                 <span className="metric-label">{contractYears}-year projected value</span>
               </div>
             </div>
             <p className="summary-note">
+              {selectedTier !== 'insights_only' && (
+                <span className="tier-note">
+                  {selectedTier === 'with_or_dashboard'
+                    ? "OR-Dashboard adds real-time execution value through in-room displays and nurse-captured timestamps. "
+                    : "Full product suite maximizes value capture through PreOp readiness tracking and real-time coordination. "}
+                </span>
+              )}
               {analysis.profile === 'governance-focused'
                 ? "Your ORs are already busy - value comes from fairer block allocation and governance efficiency, not case volume growth."
                 : analysis.profile === 'high-opportunity'

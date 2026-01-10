@@ -55,6 +55,8 @@ def execute_tool(tool_name: str, tool_input: dict, current_inputs: dict) -> dict
         return _explain_how_insights_helps(tool_input)
     elif tool_name == "compare_product_tiers":
         return _compare_product_tiers(tool_input, current_inputs)
+    elif tool_name == "get_product_info":
+        return _get_product_info(tool_input)
     else:
         return {"error": f"Unknown tool: {tool_name}"}
 
@@ -1342,6 +1344,7 @@ def _compare_product_tiers(tool_input: dict, current_inputs: dict) -> dict:
             ("fcots_improvement", "FCOTS Improvement"),
             ("turnover_reduction", "Turnover Reduction"),
             ("data_accuracy", "Data Accuracy"),
+            ("surgical_safety", "Surgical Safety"),
         ]:
             rates = [
                 f"{int(getattr(DEFAULT_CAPTURE_RATES[ProductTier.INSIGHTS_ONLY], driver) * 100)}%",
@@ -1354,8 +1357,8 @@ def _compare_product_tiers(tool_input: dict, current_inputs: dict) -> dict:
 
         summary_parts.append("")
         summary_parts.append("KEY INSIGHTS:")
-        summary_parts.append("• OR-Dashboard adds real-time in-room visibility and automated timestamps")
-        summary_parts.append("• Day-of Boards enables PreOp readiness tracking to prevent cancellations")
+        summary_parts.append("• OR-Dashboard adds nurse clicker for accurate timestamps + Active Time Out for surgical safety")
+        summary_parts.append("• Day-of Boards: PreOp Board prevents cancellations, Schedule Board improves turnover coordination")
         summary_parts.append("• Block utilization value is 100% captured by Insights alone (governance-driven)")
 
         return {
@@ -1382,9 +1385,102 @@ def _compare_product_tiers(tool_input: dict, current_inputs: dict) -> dict:
                     "fcots_improvement": DEFAULT_CAPTURE_RATES[tier].fcots_improvement,
                     "turnover_reduction": DEFAULT_CAPTURE_RATES[tier].turnover_reduction,
                     "data_accuracy": DEFAULT_CAPTURE_RATES[tier].data_accuracy,
+                    "surgical_safety": DEFAULT_CAPTURE_RATES[tier].surgical_safety,
                 }
                 for tier in ProductTier
             },
         }
     except Exception as e:
         return {"success": False, "error": str(e)}
+
+
+# ============================================================
+# PRODUCT INFORMATION
+# ============================================================
+
+PRODUCT_INFO = {
+    "insights": {
+        "name": "LiveData Insights",
+        "price": "$7,500/OR/year",
+        "tagline": "Retrospective analytics enabling data-driven governance",
+        "description": "LiveData Insights provides nightly-loaded analytics dashboards that enable governance conversations and process improvement.",
+        "key_features": [
+            "Block utilization dashboards with surgeon-level scorecards",
+            "Cancellation root cause analysis and pattern detection",
+            "First-case and turnover time tracking with benchmarks",
+            "Automated reporting replacing manual spreadsheets",
+            "Executive dashboards for C-suite visibility",
+        ],
+        "value_drivers": [
+            "Block governance through surgeon accountability (100% capture)",
+            "Cancellation pattern visibility (45% capture - shows patterns but can't prevent same-day)",
+            "FCOTS/Turnover tracking (40% capture - enables accountability but limited real-time)",
+            "Reporting automation (100% capture - eliminates manual report building)",
+        ],
+        "how_it_works": "Nightly data loads from EHR provide retrospective analytics. Dashboards show patterns and trends that enable governance conversations - surgeon scorecards, block committee decisions, cancellation root cause analysis.",
+        "typical_timeline": "6-12 months for full results as behavior change takes time. Quick wins in reporting automation.",
+    },
+    "or_dashboard": {
+        "name": "OR-Dashboard + Active Time Out",
+        "price": "+$4,500/OR/year (on top of Insights)",
+        "tagline": "In-room visibility and surgical safety",
+        "description": "Wall-mounted display and nurse clicker that provides real-time case status for the surgical team and ensures surgical safety checklist compliance.",
+        "key_features": [
+            "Wall-mounted display showing real-time case status",
+            "Handheld clicker for nurses to capture milestones directly into EHR",
+            "Active Time Out: displays surgical safety checklist for whole team",
+            "Integration with EHR, anesthesia systems, physiological monitoring",
+            "Eliminates double documentation - nurses capture events in real-time",
+        ],
+        "value_drivers": [
+            "Data accuracy (100% capture vs 0%) - timestamps captured in real-time via clicker",
+            "Surgical safety (100% capture) - Active Time Out ensures compliance with Joint Commission requirements",
+            "FCOTS/Turnover improvement (50% capture vs 40%) - in-room visibility helps team alignment",
+        ],
+        "how_it_works": "Nurses use handheld clicker to capture milestones (wheels in, incision, close) in real-time. Data flows directly to EHR. Active Time Out displays safe surgery checklist on wall-mounted monitor for entire team.",
+        "safety_note": "Active Time Out reduces Never Events (wrong-site surgery, retained objects) by ensuring checklist compliance is visible to entire surgical team.",
+    },
+    "day_of_boards": {
+        "name": "Day-of Boards",
+        "price": "+$3,000/OR/year (on top of Insights + OR-Dashboard)",
+        "tagline": "Perioperative coordination and patient flow",
+        "description": "Three boards that coordinate the perioperative environment: PreOp, OR-Schedule, and Family Waiting boards.",
+        "key_features": [
+            "PreOp Board: Patient readiness status (labs, consent, anesthesia eval, H&P)",
+            "OR-Schedule Board: Real-time schedule with drag-and-drop, predictive end times",
+            "Family Waiting Board: HIPAA-compliant status updates for families",
+            "Predictive end times showing which rooms will be operating at 3, 5, 7, 9 PM",
+        ],
+        "value_drivers": [
+            "Cancellation prevention (95% capture vs 45%) - PreOp Board catches missing prerequisites hours before surgery",
+            "FCOTS improvement (90% capture vs 50%) - PreOp Board ensures patients arrive ready",
+            "Turnover coordination (85% capture vs 50%) - Schedule Board shows real-time status to all staff",
+            "Overtime reduction - Schedule Board with predictive end times helps managers optimize resources",
+        ],
+        "how_it_works": "PreOp Board shows patient readiness - catches missing labs/consent/H&P before patient arrives at OR. Schedule Board gives managers real-time visibility with drag-and-drop adjustments. Family Board reduces nursing interruptions.",
+    },
+}
+
+
+def _get_product_info(tool_input: dict) -> dict:
+    """Get detailed information about LiveData products."""
+    product = tool_input.get("product", "all")
+
+    if product == "all":
+        return {
+            "success": True,
+            "products": {
+                "insights": PRODUCT_INFO["insights"],
+                "or_dashboard": PRODUCT_INFO["or_dashboard"],
+                "day_of_boards": PRODUCT_INFO["day_of_boards"],
+            },
+            "total_suite_price": "$15,000/OR/year for complete suite",
+            "recommendation": "Start with Insights for governance foundation. Add OR-Dashboard for data accuracy and safety. Add Day-of Boards for maximum cancellation prevention.",
+        }
+    elif product in PRODUCT_INFO:
+        return {
+            "success": True,
+            "product": PRODUCT_INFO[product],
+        }
+    else:
+        return {"success": False, "error": f"Unknown product: {product}"}

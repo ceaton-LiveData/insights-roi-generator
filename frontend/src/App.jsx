@@ -30,6 +30,8 @@ const DEFAULT_INPUTS = {
   contract_length_years: 3,
   benefit_retention_pct: 80,
   implementation_cost: 0,
+  // OR-Dashboard specific (for tiered comparison)
+  compliance_documentation_value_per_case: null,  // Default $15/case if null
 }
 
 // Generate or retrieve session ID for usage tracking
@@ -111,6 +113,7 @@ function App() {
         scenarios: data.scenarios,
         inputs_used: data.inputs_used,
         benchmarks_used: data.benchmarks_used,
+        tiered_results: data.tiered_results,
       })
       setAnalysis({
         analysis: data.analysis,

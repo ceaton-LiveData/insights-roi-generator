@@ -158,6 +158,9 @@ def analyze(
 
     calc_result = calculate_roi(inputs)
 
+    # Calculate tiered results for product comparison
+    tiered_results = calculate_tiered_roi(inputs)
+
     analyst = AnalystAgent()
     narrator = NarratorAgent()
     advisor = AdvisorAgent()
@@ -168,7 +171,9 @@ def analyze(
     recommended = analysis.get("recommended_scenario", "realistic")
     scenario_results = calc_result.scenarios[recommended].model_dump()
 
-    narrative = narrator.narrate(inputs_dict, recommended, scenario_results, tracker)
+    # Convert tiered_results to dict for narrator
+    tiered_dict = tiered_results.model_dump() if tiered_results else None
+    narrative = narrator.narrate(inputs_dict, recommended, scenario_results, tracker, tiered_dict)
     advice = advisor.advise(inputs_dict, recommended, scenario_results, analysis, tracker)
 
     response_time_ms = int((time.time() - start_time) * 1000)
@@ -188,6 +193,7 @@ def analyze(
         "scenarios": calc_result.scenarios,
         "inputs_used": calc_result.inputs_used,
         "benchmarks_used": calc_result.benchmarks_used,
+        "tiered_results": tiered_results,
         "analysis": analysis,
         "recommended_scenario": recommended,
         "narrative": narrative,

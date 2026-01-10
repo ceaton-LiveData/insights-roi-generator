@@ -26,6 +26,10 @@ function ResultsDisplay({ results, recommendedScenario, contractYears, implement
     <div className="results-display">
       <h2 className="section-title">ROI Results</h2>
 
+      <p className="results-intro">
+        Based on <strong>Insights Only</strong> ($7,500/OR). See "Product Tier Comparison" below for add-on products.
+      </p>
+
       <div className="scenarios-grid">
         {scenarioOrder.map((scenarioName) => {
           const scenario = results.scenarios[scenarioName]

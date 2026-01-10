@@ -52,11 +52,12 @@ Click "Analyze" to get:
 - Objection responses
 
 ### 5. Conversational Chat Agent
-Slide-out chat panel for natural language interaction:
+Slide-out chat panel for natural language interaction (10 tools available):
 - "What if we had 15 ORs instead of 10?"
 - "How does our cancellation rate compare to benchmark?"
 - "What's the biggest opportunity for this facility?"
 - "How do I improve block utilization?"
+- "Why is my ROI lower than expected?" (explains utilization gap discount)
 
 ### 6. Pitch Preparation
 Generate audience-specific meeting prep for:
@@ -113,12 +114,29 @@ The calculator automatically adjusts projections for:
 
 | Scenario | Adjustment |
 |----------|------------|
-| High OR util + Low block util | Discounts capacity value (already backfilling well) |
+| High OR util + Low block util | Discounts capacity value (already backfilling well) - triggers "governance-focused" roadmap |
 | Block util > 75% | Diminishing returns, caps at 85% |
 | FCOTS > 85% | Scales down FCOTS savings |
 | Turnover < 30 min | Scales down turnover savings |
 | Cancellation < 4% | Limited improvement room |
 | Cancellation > 12% | Systemic issues flag |
+
+### Year 1 Implementation Cost
+
+Separate input field for one-time implementation costs (IT integration, training, consulting):
+- Affects Year 1 ROI and payback calculations
+- Shows "Year 1 Implementation" + "Year 1 Total Cost" in results
+- Does not affect subsequent years in lifetime calculations
+
+### Implementation Roadmap
+
+Dynamic modal showing 4-phase implementation plan with facility-specific adaptations:
+- **Phase 1**: Baseline & Discovery (Weeks 1-4)
+- **Phase 2**: Governance Enablement (Months 2-3)
+- **Phase 3**: Process Improvement (Months 3-6)
+- **Phase 4**: Sustained Performance (Ongoing)
+
+Facility profiles: `standard`, `high-opportunity`, `optimized`, `governance-focused`
 
 ## Architecture Overview
 
@@ -135,7 +153,7 @@ The calculator automatically adjusts projections for:
 │  /calculate   │ Pure Python math, instant response          │
 │  /analyze     │ ROI + 3 LLM agents (analyst, narrator,      │
 │               │ advisor)                                    │
-│  /chat        │ Tool-calling agent with 9 tools             │
+│  /chat        │ Tool-calling agent with 10 tools            │
 │  /pitch       │ Audience-specific pitch generator           │
 │  /review/*    │ Usage analytics & AI insights               │
 └─────────────────────────────────────────────────────────────┘
