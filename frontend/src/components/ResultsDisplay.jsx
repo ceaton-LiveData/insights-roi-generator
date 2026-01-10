@@ -1,4 +1,5 @@
 import Tooltip from './Tooltip'
+import TieredComparison from './TieredComparison'
 import { TOOLTIPS } from '../data/tooltips'
 
 function ResultsDisplay({ results, recommendedScenario, contractYears, implementationCost = 0 }) {
@@ -335,6 +336,14 @@ function ResultsDisplay({ results, recommendedScenario, contractYears, implement
           )
         })}
       </div>
+
+      {/* Tiered Product Comparison Section */}
+      {results.tiered_results && (
+        <TieredComparison
+          tieredResults={results.tiered_results}
+          scenario="realistic"
+        />
+      )}
     </div>
   )
 }

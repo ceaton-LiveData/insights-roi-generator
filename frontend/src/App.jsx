@@ -74,7 +74,7 @@ function App() {
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch(`${API_URL}/calculate`, {
+      const response = await fetch(`${API_URL}/calculate?include_tiers=true`, {
         method: 'POST',
         headers: getSessionHeaders(),
         body: JSON.stringify(inputs),

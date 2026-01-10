@@ -1803,3 +1803,276 @@ body {
     margin-top: 0.25rem;
   }
 }
+
+/* ===== Tiered Comparison Styles ===== */
+
+.tiered-comparison {
+  margin-top: 2rem;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 1rem;
+}
+
+.tiered-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #2c5282;
+  padding: 0.5rem 0;
+  width: 100%;
+  text-align: left;
+}
+
+.tiered-toggle:hover {
+  color: #1a365d;
+}
+
+.tiered-toggle-icon {
+  font-size: 0.75rem;
+}
+
+.tiered-toggle-text {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.tiered-content {
+  margin-top: 1rem;
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.tiered-intro {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+/* Tier cards */
+.tier-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.tier-card {
+  background: #f8fafc;
+  border-radius: 8px;
+  border-top: 4px solid;
+  padding: 1rem;
+}
+
+.tier-card-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.tier-card-cost {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin-bottom: 0.75rem;
+}
+
+.tier-card-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tier-metric {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.tier-metric-label {
+  color: #64748b;
+}
+
+.tier-metric-value {
+  font-weight: 600;
+}
+
+.tier-metric-value.positive {
+  color: #059669;
+}
+
+.tier-metric-value.negative {
+  color: #dc2626;
+}
+
+/* Incremental value section */
+.incremental-value {
+  background: #f0fdf4;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.incremental-value h4 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #166534;
+  margin-bottom: 0.75rem;
+}
+
+.incremental-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.incremental-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.incremental-product {
+  font-weight: 600;
+  color: #166534;
+  min-width: 100px;
+}
+
+.incremental-benefit {
+  color: #059669;
+}
+
+.incremental-cost {
+  color: #64748b;
+}
+
+.incremental-net {
+  font-weight: 600;
+}
+
+.incremental-net.positive {
+  color: #059669;
+}
+
+.incremental-net.negative {
+  color: #dc2626;
+}
+
+/* Capture rates table */
+.capture-rates {
+  margin-bottom: 1.5rem;
+}
+
+.capture-rates h4 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.capture-rates-intro {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin-bottom: 0.75rem;
+}
+
+.capture-rates-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.capture-rates-table th,
+.capture-rates-table td {
+  padding: 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.capture-rates-table th {
+  background: #f1f5f9;
+  font-weight: 600;
+  color: #475569;
+}
+
+.capture-rates-table th:not(:first-child),
+.capture-rates-table td:not(:first-child) {
+  text-align: center;
+}
+
+.capture-rates-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* Tier insights */
+.tier-insights {
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.tier-insights h4 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 0.75rem;
+}
+
+.tier-insights ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tier-insights li {
+  font-size: 0.85rem;
+  color: #64748b;
+  padding-left: 1.25rem;
+  position: relative;
+}
+
+.tier-insights li::before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: #2c5282;
+}
+
+.tier-insights li strong {
+  color: #334155;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .tier-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .incremental-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .capture-rates-table {
+    font-size: 0.75rem;
+  }
+
+  .capture-rates-table th,
+  .capture-rates-table td {
+    padding: 0.375rem;
+  }
+}
