@@ -6,7 +6,12 @@ Use this document to discuss architecture decisions, technical implementation de
 
 ## System Overview
 
-This is an **agentic ROI calculator** for LiveData Insights, a surgical analytics platform priced at $7,500/OR/year. The system combines deterministic calculations with LLM-powered conversational capabilities.
+This is an **agentic ROI calculator** for LiveData surgical workflow products. The system supports three product tiers:
+- **Insights Only** ($7,500/OR/year) - Retrospective analytics & governance
+- **Insights + OR-Dashboard** ($12,000/OR/year) - In-room displays & surgical safety
+- **Insights + OR-Dashboard + Day-of Boards** ($15,000/OR/year) - Perioperative coordination
+
+The system combines deterministic calculations with LLM-powered conversational capabilities.
 
 ### Core Design Principles
 
@@ -144,11 +149,12 @@ Tool-calling agent using Claude Haiku. Implements a loop that:
 2. If response includes tool_use, executes tools and continues
 3. Returns final text response when no more tool calls
 
-**Tools Available** (10 total):
+**Tools Available** (11 total):
 | Tool | Purpose |
 |------|---------|
 | `calculate_what_if` | Modify inputs and recalculate |
 | `compare_scenarios` | Side-by-side scenario comparison |
+| `compare_product_tiers` | Compare Insights vs OR-Dashboard vs Day-of Boards |
 | `get_current_inputs` | Retrieve current input values |
 | `get_benchmark` | Get industry benchmark for metric |
 | `explain_assumption` | Explain calculation assumptions (includes `utilization_gap_discount`) |
@@ -185,13 +191,17 @@ Agentic workflow that autonomously:
 ```
 App.jsx
 ├── InputForm.jsx (collapsible sections)
+├── ROISummary.jsx (hero card with key metrics + assumptions)
+├── TieredComparison.jsx (product tier comparison table)
 ├── ROIGraph.jsx (Recharts line chart)
 ├── ResultsDisplay.jsx (3 scenario cards)
 │   └── Scenario Assumptions grid
 ├── AnalysisDisplay.jsx (narrative + talking points)
 ├── HowItWorks.jsx (methodology explanation)
 ├── BenchmarkSources.jsx (citations)
-└── ChatPanel.jsx (slide-out conversation UI)
+├── ChatPanel.jsx (slide-out conversation UI)
+├── ExportModal.jsx (format/tier selection)
+└── ExportView.jsx (PDF export: Board Summary & Full Report)
 ```
 
 ### Key State
@@ -277,7 +287,7 @@ Analyzes usage data and generates AI-powered insights:
 ## Future Enhancement Ideas
 
 ### Near-term
-- **PDF Export**: Generate downloadable ROI reports with charts
+- ~~**PDF Export**: Generate downloadable ROI reports with charts~~ ✅ DONE
 - **Scenario Saving**: LocalStorage or backend persistence for comparisons
 - **Input Presets**: Common facility profiles (ASC, community hospital, academic)
 - **Sensitivity Analysis**: Tornado charts showing which inputs matter most
@@ -290,7 +300,7 @@ Analyzes usage data and generates AI-powered insights:
 
 ### Long-term
 - **Actual vs Projected**: Post-implementation tracking to validate ROI
-- **Dynamic Pricing**: Adjust $7,500/OR based on facility size or features
+- ~~**Dynamic Pricing**: Adjust $7,500/OR based on facility size or features~~ ✅ DONE (tiered products)
 - **Competitor Comparison**: ROI vs alternative solutions
 - **Self-service Prospects**: Public-facing calculator for inbound leads
 
@@ -330,6 +340,35 @@ Separate input for one-time implementation costs that:
 ### Utilization Gap Discount Explanation (COMPLETED)
 `explain_assumption("utilization_gap_discount")` explains why ROI is lower for facilities with high OR utilization but low block utilization (they're already good at backfilling).
 
+### Tiered Product Comparison (COMPLETED)
+Three product tiers with tier-specific ROI calculations:
+- **Insights Only** ($7,500/OR) - Base analytics & governance
+- **Insights + OR-Dashboard** ($12,000/OR) - Adds surgical safety, compliance documentation
+- **Insights + Day-of Boards** ($15,000/OR) - Adds perioperative coordination, patient flow
+
+New features:
+- `TieredComparison.jsx` component shows side-by-side comparison
+- `compare_product_tiers` chat tool (11th tool)
+- Tier-specific value drivers in calculator
+- `/calculate` endpoint accepts `include_tiers` parameter
+
+### PDF Export (COMPLETED)
+Two export formats via `ExportModal.jsx`:
+- **Board Summary**: 1-page executive view with hero ROI, value drivers, assumptions
+- **Full Report**: Multi-page with benchmarks, tier comparison, all sources
+
+Features:
+- LiveData logo branding (`frontend/src/assets/LiveData-logo.png`)
+- Tier-specific highlighting (user selects tier for export)
+- Print-optimized CSS with page breaks
+- Dynamic assumptions display
+
+### ROI Summary Hero Card (COMPLETED)
+`ROISummary.jsx` component showing:
+- Year 1 Net Benefit, ROI %, Payback, Lifetime Value
+- Annual benefit/cost context
+- **Scenario assumptions** (Block Util improvement, Cancellation reduction, Time to Value)
+
 ---
 
 ## Potential Future Enhancements
@@ -344,9 +383,6 @@ Separate input for one-time implementation costs that:
 **Goal**: Tailor pitch to prospect's biggest challenge.
 - Add focus area selector in UI before pitch generation
 - Map each focus to primary dashboards, key metrics, talking points
-
-### PDF Export
-**Goal**: Generate downloadable ROI reports with charts
 
 ### Scenario Saving
 **Goal**: LocalStorage or backend persistence for comparing scenarios over time

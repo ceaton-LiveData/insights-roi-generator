@@ -2,7 +2,12 @@
 
 ## What Is This?
 
-An interactive ROI calculator that helps sales teams demonstrate the financial value of LiveData Insights ($7,500/OR/year surgical analytics platform) to healthcare facilities. Users enter their facility's operational metrics and receive detailed ROI projections across three scenarios.
+An interactive ROI calculator that helps sales teams demonstrate the financial value of LiveData surgical workflow products to healthcare facilities. The system supports three product tiers:
+- **Insights Only** ($7,500/OR/year) - Retrospective analytics & governance
+- **Insights + OR-Dashboard** ($12,000/OR/year) - In-room displays & surgical safety
+- **Insights + OR-Dashboard + Day-of Boards** ($15,000/OR/year) - Perioperative coordination
+
+Users enter their facility's operational metrics and receive detailed ROI projections across three scenarios for each product tier.
 
 ## Who Is It For?
 
@@ -52,12 +57,13 @@ Click "Analyze" to get:
 - Objection responses
 
 ### 5. Conversational Chat Agent
-Slide-out chat panel for natural language interaction (10 tools available):
+Slide-out chat panel for natural language interaction (11 tools available):
 - "What if we had 15 ORs instead of 10?"
 - "How does our cancellation rate compare to benchmark?"
 - "What's the biggest opportunity for this facility?"
 - "How do I improve block utilization?"
 - "Why is my ROI lower than expected?" (explains utilization gap discount)
+- "Compare the product tiers for this facility"
 
 ### 6. Pitch Preparation
 Generate audience-specific meeting prep for:
@@ -82,6 +88,29 @@ AI-powered analysis of usage patterns:
 - `/review/stats?days=N` - Raw statistics
 
 Identifies patterns, gaps in tool coverage, common questions, and improvement opportunities.
+
+### 9. Tiered Product Comparison
+Compare ROI across all three product tiers side-by-side:
+- Insights Only, Insights + OR-Dashboard, Insights + Day-of Boards
+- Each tier shows annual cost, benefits, net value, and ROI
+- Tier-specific value drivers (surgical safety, data accuracy, coordination)
+
+### 10. PDF Export
+Two export formats for sharing results:
+- **Board Summary**: 1-page executive view with key financials, value drivers, and assumptions
+- **Full Report**: Detailed multi-page report with benchmarks, tier comparisons, and sources
+
+Features:
+- LiveData logo branding
+- Tier-specific highlighting (export for any product tier)
+- Print-optimized CSS
+- Dynamic assumptions display
+
+### 11. ROI Summary Hero Card
+Top-level summary card displaying:
+- Year 1 Net Benefit, ROI %, Payback Period, Lifetime Value
+- Annual benefit and cost context
+- Scenario assumptions (Block Util improvement, Cancellation reduction, Time to Value)
 
 ## How the Math Works
 
@@ -143,7 +172,8 @@ Facility profiles: `standard`, `high-opportunity`, `optimized`, `governance-focu
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                    React Frontend (Vercel)                  │
-│  InputForm → ROIGraph → ResultsDisplay → ChatPanel          │
+│  InputForm → ROISummary → TieredComparison → ROIGraph →     │
+│  ResultsDisplay → ChatPanel → ExportModal → ExportView      │
 └─────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -153,7 +183,7 @@ Facility profiles: `standard`, `high-opportunity`, `optimized`, `governance-focu
 │  /calculate   │ Pure Python math, instant response          │
 │  /analyze     │ ROI + 3 LLM agents (analyst, narrator,      │
 │               │ advisor)                                    │
-│  /chat        │ Tool-calling agent with 10 tools            │
+│  /chat        │ Tool-calling agent with 11 tools            │
 │  /pitch       │ Audience-specific pitch generator           │
 │  /review/*    │ Usage analytics & AI insights               │
 └─────────────────────────────────────────────────────────────┘
@@ -180,6 +210,10 @@ Facility profiles: `standard`, `high-opportunity`, `optimized`, `governance-focu
 | `agents/review_agent.py` | Usage analytics and AI-powered insights |
 | `tools/executor.py` | Tool implementations (what-if, analyze, guidance) |
 | `tools/definitions.py` | Tool schemas for Claude |
+| `frontend/src/components/ROISummary.jsx` | Hero card with key metrics + assumptions |
+| `frontend/src/components/TieredComparison.jsx` | Product tier comparison table |
+| `frontend/src/components/ExportModal.jsx` | Export format/tier selection modal |
+| `frontend/src/components/ExportView.jsx` | PDF export (Board Summary & Full Report) |
 
 ## Industry Benchmarks Used
 
@@ -223,9 +257,11 @@ The chat agent uses Claude Haiku for cost efficiency. Typical costs:
 
 ## Future Enhancement Ideas
 
-1. **PDF Export**: Generate downloadable ROI reports
+1. ~~**PDF Export**: Generate downloadable ROI reports~~ ✅ DONE
 2. **CRM Integration**: Push ROI data to Salesforce
 3. **Historical Tracking**: Compare ROI projections over time
 4. **Multi-facility**: Aggregate ROI across health systems
 5. **Scenario Saving**: Save and share custom scenarios
 6. **Benchmark Updates**: Admin interface for updating industry benchmarks
+7. **Sensitivity Analysis**: Tornado charts showing which inputs matter most
+8. **Input Presets**: Common facility profiles (ASC, community hospital, academic)

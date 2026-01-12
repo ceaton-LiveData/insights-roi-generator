@@ -2,7 +2,12 @@
 
 ## Quick Start for Claude Code
 
-This is an **agentic ROI calculator** for LiveData Insights ($7,500/OR/year surgical analytics platform). When users enter OR metrics, the system calculates ROI across 3 scenarios (Conservative/Realistic/Optimistic) using pure Python math, with optional AI-powered analysis and chat.
+This is an **agentic ROI calculator** for LiveData surgical workflow products. It supports three product tiers:
+- **Insights Only** ($7,500/OR/year) - Retrospective analytics & governance
+- **Insights + OR-Dashboard** ($12,000/OR/year) - In-room displays & surgical safety
+- **Insights + OR-Dashboard + Day-of Boards** ($15,000/OR/year) - Perioperative coordination
+
+When users enter OR metrics, the system calculates ROI across 3 scenarios (Conservative/Realistic/Optimistic) for each product tier using pure Python math, with optional AI-powered analysis and chat.
 
 ### Development Commands
 ```bash
@@ -47,7 +52,7 @@ npm run build
 ### Tool Files
 | File | Purpose |
 |------|---------|
-| `tools/definitions.py` | Tool schemas for Claude (10 tools) |
+| `tools/definitions.py` | Tool schemas for Claude (11 tools) |
 | `tools/executor.py` | Tool implementations + dashboard playbooks |
 
 ### Frontend Components
@@ -55,10 +60,14 @@ npm run build
 |-----------|---------|
 | `App.jsx` | Main state management, API calls |
 | `InputForm.jsx` | Collapsible input sections |
+| `ROISummary.jsx` | Hero card with key metrics + assumptions |
+| `TieredComparison.jsx` | Product tier comparison table |
 | `ResultsDisplay.jsx` | 3 scenario cards with assumptions |
 | `ROIGraph.jsx` | Recharts line chart with break-even |
 | `ImplementationRoadmap.jsx` | Dynamic roadmap modal |
 | `ChatPanel.jsx` | Slide-out chat interface |
+| `ExportModal.jsx` | Export format/tier selection modal |
+| `ExportView.jsx` | PDF export (Board Summary & Full Report) |
 | `data/tooltips.js` | All tooltip text and explanations |
 
 ---
@@ -98,11 +107,43 @@ Year 1 can include one-time implementation costs that affect Year 1 ROI/payback 
 
 ## Recent Features (Current State)
 
+### Tiered Product Comparison (NEW)
+Three product tiers with ROI calculated for each:
+- **Insights Only** ($7,500/OR) - Base analytics & governance
+- **Insights + OR-Dashboard** ($12,000/OR) - Adds surgical safety, compliance documentation
+- **Insights + Day-of Boards** ($15,000/OR) - Adds perioperative coordination, patient flow
+
+Each tier has additional value drivers:
+- OR-Dashboard: `surgical_safety` + `data_accuracy` benefits
+- Day-of Boards: Additional coordination value
+
+Files: `calculator.py`, `schemas.py`, `TieredComparison.jsx`
+
+### PDF Export (NEW)
+Two export formats accessible via Export button:
+- **Board Summary**: 1-page executive view with hero ROI, value drivers, assumptions
+- **Full Report**: Detailed multi-page with benchmarks, tier comparison, sources
+
+Features:
+- LiveData logo branding
+- Tier-specific highlighting
+- Print-optimized CSS
+- Dynamic assumptions display
+
+Files: `ExportModal.jsx`, `ExportView.jsx`, `App.css` (print styles)
+
+### ROI Summary Hero Card (NEW)
+Top-level summary showing:
+- Year 1 Net Benefit, ROI %, Payback, Lifetime Value
+- Annual benefit/cost context
+- **Scenario assumptions** (Block Util, Cancellations, Time to Value)
+
+Files: `ROISummary.jsx`, `App.jsx`
+
 ### Year 1 Implementation Cost
 - Input field for one-time implementation costs (IT, training, consulting)
 - Shows "Year 1 Implementation" + "Year 1 Total Cost" in results
 - Affects Year 1 ROI/payback, not lifetime per-year costs
-- Files: `schemas.py`, `calculator.py`, `ResultsDisplay.jsx`, `ROIGraph.jsx`, `tooltips.js`
 
 ### Utilization Gap Discount (Edge Case)
 When OR utilization >> block utilization (e.g., 80% OR vs 55% block):
@@ -110,7 +151,6 @@ When OR utilization >> block utilization (e.g., 80% OR vs 55% block):
 - Value proposition shifts from "add cases" to "governance/fairness"
 - Chat agent has `explain_assumption("utilization_gap_discount")` tool
 - Implementation Roadmap shows "Governance-Focused" profile
-- Files: `calculator.py:42-63`, `tools/executor.py:265-271`, `chat_agent.py:44-46`, `ImplementationRoadmap.jsx:65-75`
 
 ### Implementation Roadmap
 Dynamic modal showing 4-phase implementation plan:
@@ -121,20 +161,15 @@ Dynamic modal showing 4-phase implementation plan:
 
 Facility profiles: `standard`, `high-opportunity`, `optimized`, `governance-focused`
 
-### Scenario Assumptions Display
-Each scenario card shows:
-- Base assumption → Applied assumption (with scaling notes)
-- Dashboard callouts linking value drivers to specific Insights dashboards
-- Lifetime value section (benefit, cost, net, ROI over contract term)
-
 ---
 
-## Chat Agent Tools (10 total)
+## Chat Agent Tools (11 total)
 
 | Tool | Use When |
 |------|----------|
 | `calculate_what_if` | User wants to modify inputs |
 | `compare_scenarios` | Side-by-side comparison |
+| `compare_product_tiers` | Compare Insights vs OR-Dashboard vs Day-of Boards |
 | `get_current_inputs` | Need to know entered values |
 | `get_benchmark` | Industry benchmark context |
 | `explain_assumption` | Why a factor is used (includes `utilization_gap_discount`) |
