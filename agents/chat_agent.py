@@ -207,17 +207,33 @@ class ChatAgent:
         """
         Clean up message history for storage.
         Keeps user messages and final assistant text responses.
+        Ensures all content is string type for Pydantic validation.
         """
         clean = []
         for msg in messages:
-            if msg["role"] == "user":
-                # Only keep text content, not tool results
-                content = msg.get("content", "")
-                if isinstance(content, str):
-                    clean.append({"role": "user", "content": content})
-            elif msg["role"] == "assistant":
-                # Only keep text content
-                content = msg.get("content", "")
-                if isinstance(content, str):
-                    clean.append({"role": "assistant", "content": content})
+            content = msg.get("content", "")
+
+            # Handle list content (tool use/results) - extract text or skip
+            if isinstance(content, list):
+                # Try to extract text from content blocks
+                text_parts = []
+                for block in content:
+                    if isinstance(block, dict) and block.get("type") == "text":
+                        text_parts.append(block.get("text", ""))
+                    elif isinstance(block, dict) and block.get("type") == "tool_result":
+                        # Skip tool results
+                        continue
+                    elif isinstance(block, dict) and block.get("type") == "tool_use":
+                        # Skip tool use blocks
+                        continue
+                if text_parts:
+                    content = "\n".join(text_parts)
+                else:
+                    # No text content, skip this message
+                    continue
+
+            # Only add if content is a non-empty string
+            if isinstance(content, str) and content.strip():
+                clean.append({"role": msg["role"], "content": content})
+
         return clean
