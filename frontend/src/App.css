@@ -6380,6 +6380,10 @@ body {
   grid-template-columns: repeat(3, 1fr);
 }
 
+.admin-stat-grid.five-col {
+  grid-template-columns: repeat(5, 1fr);
+}
+
 .admin-stat-card {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
@@ -6496,6 +6500,10 @@ body {
     grid-template-columns: repeat(2, 1fr);
   }
 
+  .admin-stat-grid.five-col {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
   .admin-header {
     flex-direction: column;
     gap: 1rem;
@@ -6514,7 +6522,8 @@ body {
 
 @media (max-width: 600px) {
   .admin-stat-grid,
-  .admin-stat-grid.three-col {
+  .admin-stat-grid.three-col,
+  .admin-stat-grid.five-col {
     grid-template-columns: 1fr;
   }
 }

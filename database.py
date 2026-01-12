@@ -102,6 +102,8 @@ def _log_worker():
                     _do_log_calculate(*args)
                 elif log_type == "endpoint":
                     _do_log_endpoint(*args)
+                elif log_type == "analyze":
+                    _do_log_analyze(*args)
             except Exception as e:
                 print(f"Warning: Background log failed: {e}")
 
@@ -213,6 +215,19 @@ def init_database():
                     )
                 """)
 
+                # Analyze requests - full analysis with 3 LLM agents
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS analyze_requests (
+                        id SERIAL PRIMARY KEY,
+                        timestamp TIMESTAMP DEFAULT NOW(),
+                        session_id VARCHAR(64),
+                        or_count INTEGER,
+                        recommended_scenario VARCHAR(20),
+                        response_time_ms INTEGER,
+                        token_usage JSONB
+                    )
+                """)
+
                 # Create indexes for common queries
                 cur.execute("""
                     CREATE INDEX IF NOT EXISTS idx_sessions_session_id ON sessions(session_id);
@@ -222,6 +237,7 @@ def init_database():
                     CREATE INDEX IF NOT EXISTS idx_chat_messages_timestamp ON chat_messages(timestamp);
                     CREATE INDEX IF NOT EXISTS idx_pitch_requests_timestamp ON pitch_requests(timestamp);
                     CREATE INDEX IF NOT EXISTS idx_calculate_requests_timestamp ON calculate_requests(timestamp);
+                    CREATE INDEX IF NOT EXISTS idx_analyze_requests_timestamp ON analyze_requests(timestamp);
                 """)
 
             conn.commit()
@@ -331,6 +347,25 @@ def _do_log_endpoint(session_id, endpoint, request_summary, response_time_ms, su
             ))
 
 
+def _do_log_analyze(session_id, or_count, recommended_scenario, response_time_ms, token_usage):
+    """Actually log analyze request (called from background thread)."""
+    with get_connection() as conn:
+        if conn is None:
+            return
+        with conn.cursor() as cur:
+            cur.execute("""
+                INSERT INTO analyze_requests
+                (session_id, or_count, recommended_scenario, response_time_ms, token_usage)
+                VALUES (%s, %s, %s, %s, %s)
+            """, (
+                session_id,
+                or_count,
+                recommended_scenario,
+                response_time_ms,
+                json.dumps(token_usage)
+            ))
+
+
 class UsageLogger:
     """
     Logs usage data to Supabase Postgres.
@@ -404,6 +439,20 @@ class UsageLogger:
             return
         _start_log_thread()
         _log_queue.put(("endpoint", (session_id, endpoint, request_summary, response_time_ms, success, error_message)))
+
+    @staticmethod
+    def log_analyze(
+        session_id: Optional[str],
+        or_count: int,
+        recommended_scenario: str,
+        response_time_ms: int,
+        token_usage: dict
+    ):
+        """Queue analyze logging (non-blocking)."""
+        if not DATABASE_URL:
+            return
+        _start_log_thread()
+        _log_queue.put(("analyze", (session_id, or_count, recommended_scenario, response_time_ms, token_usage)))
 
 
 # ============================================================================
@@ -489,6 +538,35 @@ def admin_get_cost_summary() -> dict:
                     result["week"]["api_calls"] += int(row[8] or 0)
                     result["month"]["api_calls"] += int(row[9] or 0)
 
+                # Analyze requests costs
+                cur.execute("""
+                    SELECT
+                        COALESCE(SUM((token_usage->>'cost_usd')::numeric), 0) as total_cost,
+                        COALESCE(SUM((token_usage->>'total_input')::integer), 0) as input_tokens,
+                        COALESCE(SUM((token_usage->>'total_output')::integer), 0) as output_tokens,
+                        COUNT(*) as calls,
+                        COALESCE(SUM(CASE WHEN timestamp >= CURRENT_DATE THEN (token_usage->>'cost_usd')::numeric ELSE 0 END), 0) as cost_today,
+                        COALESCE(SUM(CASE WHEN timestamp >= CURRENT_DATE - INTERVAL '7 days' THEN (token_usage->>'cost_usd')::numeric ELSE 0 END), 0) as cost_week,
+                        COALESCE(SUM(CASE WHEN timestamp >= CURRENT_DATE - INTERVAL '30 days' THEN (token_usage->>'cost_usd')::numeric ELSE 0 END), 0) as cost_month,
+                        COUNT(CASE WHEN timestamp >= CURRENT_DATE THEN 1 END) as calls_today,
+                        COUNT(CASE WHEN timestamp >= CURRENT_DATE - INTERVAL '7 days' THEN 1 END) as calls_week,
+                        COUNT(CASE WHEN timestamp >= CURRENT_DATE - INTERVAL '30 days' THEN 1 END) as calls_month
+                    FROM analyze_requests
+                    WHERE token_usage IS NOT NULL
+                """)
+                row = cur.fetchone()
+                if row:
+                    result["total"]["cost_usd"] += float(row[0] or 0)
+                    result["total"]["input_tokens"] += int(row[1] or 0)
+                    result["total"]["output_tokens"] += int(row[2] or 0)
+                    result["total"]["api_calls"] += int(row[3] or 0)
+                    result["today"]["cost_usd"] += float(row[4] or 0)
+                    result["week"]["cost_usd"] += float(row[5] or 0)
+                    result["month"]["cost_usd"] += float(row[6] or 0)
+                    result["today"]["api_calls"] += int(row[7] or 0)
+                    result["week"]["api_calls"] += int(row[8] or 0)
+                    result["month"]["api_calls"] += int(row[9] or 0)
+
         return result
     except Exception as e:
         return {"error": str(e)}
@@ -497,7 +575,7 @@ def admin_get_cost_summary() -> dict:
 def admin_get_daily_costs(days_back: int = 30) -> list:
     """
     Get daily cost breakdown for the specified number of days.
-    Returns list of {date, cost_usd, chat_calls, pitch_calls, calculations}.
+    Returns list of {date, cost_usd, chat_calls, pitch_calls, analyze_calls, calculations}.
     """
     if not DATABASE_URL:
         return []
@@ -527,6 +605,15 @@ def admin_get_daily_costs(days_back: int = 30) -> list:
                         WHERE timestamp >= CURRENT_DATE - %s * INTERVAL '1 day'
                         GROUP BY DATE(timestamp)
                     ),
+                    daily_analyze AS (
+                        SELECT
+                            DATE(timestamp) as day,
+                            COALESCE(SUM((token_usage->>'cost_usd')::numeric), 0) as cost,
+                            COUNT(*) as calls
+                        FROM analyze_requests
+                        WHERE timestamp >= CURRENT_DATE - %s * INTERVAL '1 day'
+                        GROUP BY DATE(timestamp)
+                    ),
                     daily_calc AS (
                         SELECT
                             DATE(timestamp) as day,
@@ -544,16 +631,18 @@ def admin_get_daily_costs(days_back: int = 30) -> list:
                     )
                     SELECT
                         ad.day,
-                        COALESCE(dc.cost, 0) + COALESCE(dp.cost, 0) as total_cost,
+                        COALESCE(dc.cost, 0) + COALESCE(dp.cost, 0) + COALESCE(da.cost, 0) as total_cost,
                         COALESCE(dc.calls, 0) as chat_calls,
                         COALESCE(dp.calls, 0) as pitch_calls,
+                        COALESCE(da.calls, 0) as analyze_calls,
                         COALESCE(dcalc.calls, 0) as calculations
                     FROM all_days ad
                     LEFT JOIN daily_chat dc ON dc.day = ad.day
                     LEFT JOIN daily_pitch dp ON dp.day = ad.day
+                    LEFT JOIN daily_analyze da ON da.day = ad.day
                     LEFT JOIN daily_calc dcalc ON dcalc.day = ad.day
                     ORDER BY ad.day DESC
-                """, (days_back, days_back, days_back, days_back))
+                """, (days_back, days_back, days_back, days_back, days_back))
 
                 results = []
                 for row in cur.fetchall():
@@ -562,7 +651,8 @@ def admin_get_daily_costs(days_back: int = 30) -> list:
                         "cost_usd": float(row[1] or 0),
                         "chat_calls": int(row[2] or 0),
                         "pitch_calls": int(row[3] or 0),
-                        "calculations": int(row[4] or 0)
+                        "analyze_calls": int(row[4] or 0),
+                        "calculations": int(row[5] or 0)
                     })
                 return results
     except Exception as e:
@@ -609,6 +699,20 @@ def admin_get_usage_by_endpoint() -> dict:
                 """)
                 row = cur.fetchone()
                 result["pitch"] = {
+                    "count": int(row[0] or 0),
+                    "cost_usd": float(row[1] or 0),
+                    "avg_response_ms": int(row[2] or 0)
+                }
+
+                # Analyze
+                cur.execute("""
+                    SELECT COUNT(*),
+                           COALESCE(SUM((token_usage->>'cost_usd')::numeric), 0),
+                           AVG(response_time_ms)
+                    FROM analyze_requests
+                """)
+                row = cur.fetchone()
+                result["analyze"] = {
                     "count": int(row[0] or 0),
                     "cost_usd": float(row[1] or 0),
                     "avg_response_ms": int(row[2] or 0)

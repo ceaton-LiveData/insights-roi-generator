@@ -141,7 +141,7 @@ function AdminDashboard() {
           {/* Usage Summary Cards */}
           <section className="admin-section">
             <h2>Usage Summary</h2>
-            <div className="admin-stat-grid">
+            <div className="admin-stat-grid five-col">
               <StatCard
                 label="Sessions"
                 value={sessions.month || 0}
@@ -151,6 +151,11 @@ function AdminDashboard() {
                 label="Calculations"
                 value={byEndpoint.calculate?.count || 0}
                 subtitle={`${byEndpoint.calculate?.avg_response_ms || 0}ms avg`}
+              />
+              <StatCard
+                label="Analyses"
+                value={byEndpoint.analyze?.count || 0}
+                subtitle={formatCurrency(byEndpoint.analyze?.cost_usd || 0)}
               />
               <StatCard
                 label="Chat Messages"
@@ -232,6 +237,7 @@ function AdminDashboard() {
                   <tr>
                     <th>Date</th>
                     <th>Cost</th>
+                    <th>Analyze</th>
                     <th>Chat</th>
                     <th>Pitch</th>
                     <th>Calc</th>
@@ -242,6 +248,7 @@ function AdminDashboard() {
                     <tr key={day.date}>
                       <td>{formatDate(day.date)}</td>
                       <td>{formatCurrency(day.cost_usd)}</td>
+                      <td>{day.analyze_calls || 0}</td>
                       <td>{day.chat_calls}</td>
                       <td>{day.pitch_calls}</td>
                       <td>{day.calculations}</td>
@@ -265,6 +272,7 @@ function AdminDashboard() {
                 <BarChart
                   data={[
                     { name: 'Calculate', count: byEndpoint.calculate?.count || 0, cost: 0 },
+                    { name: 'Analyze', count: byEndpoint.analyze?.count || 0, cost: byEndpoint.analyze?.cost_usd || 0 },
                     { name: 'Chat', count: byEndpoint.chat?.count || 0, cost: byEndpoint.chat?.cost_usd || 0 },
                     { name: 'Pitch', count: byEndpoint.pitch?.count || 0, cost: byEndpoint.pitch?.cost_usd || 0 },
                   ]}
@@ -301,6 +309,12 @@ function AdminDashboard() {
                     <td>{byEndpoint.calculate?.count || 0}</td>
                     <td>$0.00</td>
                     <td>{byEndpoint.calculate?.avg_response_ms || 0}ms</td>
+                  </tr>
+                  <tr>
+                    <td>/analyze</td>
+                    <td>{byEndpoint.analyze?.count || 0}</td>
+                    <td>{formatCurrency(byEndpoint.analyze?.cost_usd || 0)}</td>
+                    <td>{byEndpoint.analyze?.avg_response_ms || 0}ms</td>
                   </tr>
                   <tr>
                     <td>/chat</td>

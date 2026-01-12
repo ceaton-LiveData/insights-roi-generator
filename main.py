@@ -182,15 +182,13 @@ def analyze(
 
     response_time_ms = int((time.time() - start_time) * 1000)
 
-    # Log the analyze request
-    UsageLogger.log_endpoint(
+    # Log the analyze request with token usage
+    UsageLogger.log_analyze(
         session_id=x_session_id,
-        endpoint="/analyze",
-        request_summary={
-            "or_count": inputs.or_count,
-            "recommended_scenario": recommended
-        },
-        response_time_ms=response_time_ms
+        or_count=inputs.or_count,
+        recommended_scenario=recommended,
+        response_time_ms=response_time_ms,
+        token_usage=tracker.get_summary().model_dump()
     )
 
     return {
