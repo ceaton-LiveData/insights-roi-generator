@@ -177,6 +177,33 @@ body {
   color: #cbd5e0;
 }
 
+.roi-summary-assumptions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding-top: 0.75rem;
+  margin-top: 0.75rem;
+  border-top: 1px dashed #e2e8f0;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.assumptions-label {
+  font-weight: 600;
+  color: #475569;
+}
+
+.assumption-item {
+  color: #64748b;
+}
+
+.assumption-divider {
+  color: #cbd5e0;
+  font-size: 0.6rem;
+}
+
 .tier-link {
   display: inline-block;
   margin-left: 0.5rem;
@@ -221,6 +248,15 @@ body {
   }
 
   .context-divider {
+    display: none;
+  }
+
+  .roi-summary-assumptions {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .assumption-divider {
     display: none;
   }
 }

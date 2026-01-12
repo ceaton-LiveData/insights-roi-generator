@@ -1,7 +1,7 @@
 import Tooltip from './Tooltip'
 import { TOOLTIPS } from '../data/tooltips'
 
-function ROISummary({ results, recommendedScenario, contractYears, implementationCost = 0 }) {
+function ROISummary({ results, recommendedScenario, contractYears, implementationCost = 0, inputs }) {
   if (!results?.scenarios) return null
 
   const scenario = results.scenarios[recommendedScenario] || results.scenarios.realistic
@@ -20,6 +20,16 @@ function ROISummary({ results, recommendedScenario, contractYears, implementatio
   }
 
   const year1TotalCost = scenario.annual_cost + implementationCost
+
+  // Get assumptions from scenario
+  const assumptions = scenario.assumptions || {}
+  const blockImprovementPp = assumptions.block_utilization_improvement_pp_applied || assumptions.block_utilization_improvement_pp || 4
+  const cancellationReductionPct = assumptions.cancellation_rate_reduction_pct_applied || assumptions.cancellation_rate_reduction_pct || 25
+  const timelineMonths = assumptions.timeline_months || 9
+
+  // Current facility metrics for context
+  const currentBlockUtil = inputs?.block_utilization_pct || 55
+  const currentCancellation = inputs?.cancellation_rate_pct || 8
 
   return (
     <div className="roi-summary">
@@ -83,6 +93,21 @@ function ROISummary({ results, recommendedScenario, contractYears, implementatio
         <span className="context-divider">|</span>
         <span className="context-item">
           Based on <strong>Insights Only</strong> ($7,500/OR)
+        </span>
+      </div>
+
+      <div className="roi-summary-assumptions">
+        <span className="assumptions-label">Assumptions:</span>
+        <span className="assumption-item">
+          Block Util: {currentBlockUtil}% → {Math.min(currentBlockUtil + blockImprovementPp, 85)}%
+        </span>
+        <span className="assumption-divider">•</span>
+        <span className="assumption-item">
+          Cancellations: {currentCancellation}% → {(currentCancellation * (1 - cancellationReductionPct / 100)).toFixed(1)}%
+        </span>
+        <span className="assumption-divider">•</span>
+        <span className="assumption-item">
+          Time to Value: {timelineMonths} mo
         </span>
       </div>
     </div>

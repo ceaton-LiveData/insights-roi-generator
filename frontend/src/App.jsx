@@ -198,6 +198,7 @@ function App() {
                 recommendedScenario={analysis?.recommended_scenario || 'realistic'}
                 contractYears={inputs.contract_length_years}
                 implementationCost={inputs.implementation_cost}
+                inputs={inputs}
               />
               <div className="summary-actions">
                 <button
