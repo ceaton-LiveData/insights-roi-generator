@@ -1,4 +1,5 @@
 import time
+from datetime import datetime
 from typing import Optional
 
 from fastapi import FastAPI, Header
@@ -448,6 +449,70 @@ def get_usage_stats(days: int = 1):
     try:
         review_agent = ReviewAgent()
         return review_agent.get_daily_stats(days_back=days)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return {"error": str(e)}
+
+
+# ============================================================================
+# Admin Dashboard Endpoints
+# ============================================================================
+
+from database import (
+    admin_get_cost_summary,
+    admin_get_daily_costs,
+    admin_get_usage_by_endpoint,
+    admin_get_recent_errors,
+    admin_get_session_stats
+)
+
+
+@app.get("/admin/stats")
+def get_admin_stats():
+    """
+    Get comprehensive admin statistics for the dashboard.
+    Combines cost summary, usage by endpoint, session stats, and recent errors.
+    """
+    try:
+        return {
+            "costs": admin_get_cost_summary(),
+            "by_endpoint": admin_get_usage_by_endpoint(),
+            "sessions": admin_get_session_stats(),
+            "errors": admin_get_recent_errors(limit=20),
+            "generated_at": datetime.now().isoformat()
+        }
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return {"error": str(e)}
+
+
+@app.get("/admin/costs/daily")
+def get_admin_daily_costs(days: int = 30):
+    """
+    Get daily cost breakdown for charts.
+    """
+    try:
+        return {
+            "daily_costs": admin_get_daily_costs(days_back=days),
+            "days_requested": days
+        }
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return {"error": str(e)}
+
+
+@app.get("/admin/errors")
+def get_admin_errors(limit: int = 50):
+    """
+    Get recent errors for the admin dashboard.
+    """
+    try:
+        return {
+            "errors": admin_get_recent_errors(limit=limit)
+        }
     except Exception as e:
         import traceback
         traceback.print_exc()

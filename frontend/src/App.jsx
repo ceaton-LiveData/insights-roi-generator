@@ -12,6 +12,7 @@ import ImplementationRoadmap from './components/ImplementationRoadmap'
 import TieredComparison from './components/TieredComparison'
 import ExportModal from './components/ExportModal'
 import ExportView from './components/ExportView'
+import AdminDashboard from './components/AdminDashboard'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
 
@@ -59,6 +60,12 @@ function getSessionHeaders() {
   }
 }
 
+// Check if we're on the admin page
+function isAdminPage() {
+  const params = new URLSearchParams(window.location.search)
+  return params.get('admin') === 'true'
+}
+
 function App() {
   const [inputs, setInputs] = useState(DEFAULT_INPUTS)
   const [results, setResults] = useState(null)
@@ -77,6 +84,11 @@ function App() {
   useEffect(() => {
     getSessionId()
   }, [])
+
+  // If admin page, render admin dashboard
+  if (isAdminPage()) {
+    return <AdminDashboard />
+  }
 
   const handleInputChange = (field, value) => {
     setInputs(prev => ({ ...prev, [field]: value }))
