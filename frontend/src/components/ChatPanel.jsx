@@ -34,6 +34,12 @@ const FOCUS_AREA_OPTIONS = [
   { key: 'general_efficiency', label: 'General OR efficiency' },
 ]
 
+const TIER_OPTIONS = [
+  { key: 'insights_only', label: 'Insights Only', price: '$7,500/OR', description: 'Retrospective analytics & governance' },
+  { key: 'with_or_dashboard', label: 'Insights + OR-Dashboard', price: '$12,000/OR', description: 'Add in-room visibility & surgical safety' },
+  { key: 'with_day_of_boards', label: 'Full Suite', price: '$15,000/OR', description: 'Add perioperative coordination & patient flow' },
+]
+
 // Get session ID from sessionStorage (created in App.jsx)
 function getSessionId() {
   const STORAGE_KEY = 'roi_session_id'
@@ -53,6 +59,32 @@ function getSessionHeaders() {
   }
 }
 
+// Helper to render inline markdown (bold text) - reusable
+function renderInlineMarkdownText(text) {
+  if (!text) return null
+
+  // Handle **bold** text inline
+  const parts = []
+  let remaining = text
+  let partKey = 0
+
+  while (remaining.length > 0) {
+    const boldMatch = remaining.match(/\*\*(.+?)\*\*/)
+    if (boldMatch) {
+      const beforeBold = remaining.substring(0, boldMatch.index)
+      if (beforeBold) {
+        parts.push(<span key={partKey++}>{beforeBold}</span>)
+      }
+      parts.push(<strong key={partKey++}>{boldMatch[1]}</strong>)
+      remaining = remaining.substring(boldMatch.index + boldMatch[0].length)
+    } else {
+      parts.push(<span key={partKey++}>{remaining}</span>)
+      break
+    }
+  }
+  return parts.length > 0 ? parts : text
+}
+
 // Simple markdown renderer for pitch content
 function renderMarkdown(text) {
   if (!text) return null
@@ -67,35 +99,12 @@ function renderMarkdown(text) {
       elements.push(
         <ul key={`list-${keyIndex++}`} className="pitch-list">
           {currentList.map((item, i) => (
-            <li key={i}>{renderInlineMarkdown(item)}</li>
+            <li key={i}>{renderInlineMarkdownText(item)}</li>
           ))}
         </ul>
       )
       currentList = []
     }
-  }
-
-  const renderInlineMarkdown = (line) => {
-    // Handle **bold** text
-    const parts = []
-    let remaining = line
-    let partKey = 0
-
-    while (remaining.length > 0) {
-      const boldMatch = remaining.match(/\*\*(.+?)\*\*/)
-      if (boldMatch) {
-        const beforeBold = remaining.substring(0, boldMatch.index)
-        if (beforeBold) {
-          parts.push(<span key={partKey++}>{beforeBold}</span>)
-        }
-        parts.push(<strong key={partKey++}>{boldMatch[1]}</strong>)
-        remaining = remaining.substring(boldMatch.index + boldMatch[0].length)
-      } else {
-        parts.push(<span key={partKey++}>{remaining}</span>)
-        break
-      }
-    }
-    return parts
   }
 
   for (const line of lines) {
@@ -145,7 +154,7 @@ function renderMarkdown(text) {
     flushList()
     elements.push(
       <p key={`p-${keyIndex++}`} className="pitch-paragraph">
-        {renderInlineMarkdown(trimmed)}
+        {renderInlineMarkdownText(trimmed)}
       </p>
     )
   }
@@ -154,16 +163,17 @@ function renderMarkdown(text) {
   return elements
 }
 
-function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
+function ChatPanel({ currentInputs, currentResults, isOpen, onToggle, onPitchGenerated }) {
   const [messages, setMessages] = useState([])
   const [conversationHistory, setConversationHistory] = useState([])
   const [inputValue, setInputValue] = useState('')
   const [loading, setLoading] = useState(false)
   const [totalCost, setTotalCost] = useState(0)
   const [showPitchModal, setShowPitchModal] = useState(false)
-  const [pitchStep, setPitchStep] = useState('audience') // 'audience' or 'focus'
+  const [pitchStep, setPitchStep] = useState('audience') // 'audience', 'focus', or 'tier'
   const [selectedAudience, setSelectedAudience] = useState(null)
   const [selectedFocusAreas, setSelectedFocusAreas] = useState([])
+  const [selectedTier, setSelectedTier] = useState('insights_only')
   const [pitchLoading, setPitchLoading] = useState(false)
   const messagesEndRef = useRef(null)
 
@@ -244,6 +254,14 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
     )
   }
 
+  const handleProceedToTier = () => {
+    setPitchStep('tier')
+  }
+
+  const handleSelectTier = (tierKey) => {
+    setSelectedTier(tierKey)
+  }
+
   const handlePreparePitch = async () => {
     setShowPitchModal(false)
     setPitchStep('audience')
@@ -251,16 +269,22 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
     setLoading(true)
 
     const audienceLabel = AUDIENCE_OPTIONS.find(a => a.key === selectedAudience)?.label
+    const tierLabel = TIER_OPTIONS.find(t => t.key === selectedTier)?.label
     const focusLabels = selectedFocusAreas.map(key =>
       FOCUS_AREA_OPTIONS.find(f => f.key === key)?.label
     ).filter(Boolean)
 
     // Add a system message showing what's happening
+    const messageParts = [`Prepare my pitch for: ${audienceLabel}`]
+    if (tierLabel && selectedTier !== 'insights_only') {
+      messageParts.push(`Product: ${tierLabel}`)
+    }
+    if (focusLabels.length > 0) {
+      messageParts.push(`Focus: ${focusLabels.join(', ')}`)
+    }
     setMessages(prev => [...prev, {
       role: 'user',
-      content: focusLabels.length > 0
-        ? `Prepare my pitch for: ${audienceLabel} (Focus: ${focusLabels.join(', ')})`
-        : `Prepare my pitch for: ${audienceLabel}`
+      content: messageParts.join(' | ')
     }])
 
     try {
@@ -270,6 +294,7 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
         body: JSON.stringify({
           audience: selectedAudience,
           focus_areas: selectedFocusAreas.length > 0 ? selectedFocusAreas : null,
+          product_tier: selectedTier,
           current_inputs: currentInputs,
           current_results: currentResults,
         }),
@@ -292,6 +317,17 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
         focusAreaLabels: data.focus_area_labels || []
       }])
 
+      // Notify parent of the pitch for export
+      if (onPitchGenerated) {
+        onPitchGenerated({
+          content: data.pitch,
+          audienceTitle: data.audience_title,
+          focusAreaLabels: data.focus_area_labels || [],
+          tier: selectedTier,
+          tierLabel: TIER_OPTIONS.find(t => t.key === selectedTier)?.label || 'Insights Only'
+        })
+      }
+
       // Update total cost
       if (data.token_usage?.cost_usd) {
         setTotalCost(prev => prev + data.token_usage.cost_usd)
@@ -307,6 +343,7 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
       setLoading(false)
       setSelectedAudience(null)
       setSelectedFocusAreas([])
+      setSelectedTier('insights_only')
     }
   }
 
@@ -315,6 +352,7 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
     setPitchStep('audience')
     setSelectedAudience(null)
     setSelectedFocusAreas([])
+    setSelectedTier('insights_only')
   }
 
   const handleClearChat = () => {
@@ -360,11 +398,11 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
             </div>
           </div>
 
-          {/* Pitch Modal - Two Steps: Audience then Focus Area */}
+          {/* Pitch Modal - Three Steps: Audience, Focus Area, then Tier */}
           {showPitchModal && (
             <div className="pitch-modal-overlay" onClick={handleClosePitchModal}>
               <div className="pitch-modal" onClick={e => e.stopPropagation()}>
-                {pitchStep === 'audience' ? (
+                {pitchStep === 'audience' && (
                   <>
                     <h4>Who are you pitching to?</h4>
                     <p className="pitch-modal-subtitle">Select your audience for a tailored meeting prep</p>
@@ -380,7 +418,8 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
                       ))}
                     </div>
                   </>
-                ) : (
+                )}
+                {pitchStep === 'focus' && (
                   <>
                     <h4>What are their priorities?</h4>
                     <p className="pitch-modal-subtitle">
@@ -402,17 +441,50 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
                     </div>
                     <button
                       className="pitch-modal-generate"
-                      onClick={handlePreparePitch}
+                      onClick={handleProceedToTier}
                     >
-                      {selectedFocusAreas.length > 0
-                        ? `Generate Pitch (${selectedFocusAreas.length} focus area${selectedFocusAreas.length > 1 ? 's' : ''})`
-                        : 'Generate General Pitch'}
+                      Next: Select Product
                     </button>
                     <button
                       className="pitch-modal-back"
                       onClick={() => setPitchStep('audience')}
                     >
                       ← Back to audience
+                    </button>
+                  </>
+                )}
+                {pitchStep === 'tier' && (
+                  <>
+                    <h4>Which product tier?</h4>
+                    <p className="pitch-modal-subtitle">
+                      Pitching to: <strong>{AUDIENCE_OPTIONS.find(a => a.key === selectedAudience)?.label}</strong>
+                      <br />
+                      <span className="pitch-modal-hint">Select the product tier for your pitch</span>
+                    </p>
+                    <div className="tier-grid">
+                      {TIER_OPTIONS.map(({ key, label, price, description }) => (
+                        <button
+                          key={key}
+                          className={`tier-option ${selectedTier === key ? 'selected' : ''}`}
+                          onClick={() => handleSelectTier(key)}
+                        >
+                          <span className="tier-label">{label}</span>
+                          <span className="tier-price">{price}</span>
+                          <span className="tier-description">{description}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      className="pitch-modal-generate"
+                      onClick={handlePreparePitch}
+                    >
+                      Generate {TIER_OPTIONS.find(t => t.key === selectedTier)?.label} Pitch
+                    </button>
+                    <button
+                      className="pitch-modal-back"
+                      onClick={() => setPitchStep('focus')}
+                    >
+                      ← Back to focus areas
                     </button>
                   </>
                 )}
@@ -473,7 +545,7 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle }) {
                   </div>
                 )}
                 <div className={`message-content ${msg.isPitch ? 'pitch-content' : ''}`}>
-                  {msg.isPitch ? renderMarkdown(msg.content) : msg.content}
+                  {msg.isPitch ? renderMarkdown(msg.content) : renderInlineMarkdownText(msg.content)}
                 </div>
               </div>
             ))}

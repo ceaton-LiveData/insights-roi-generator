@@ -21,6 +21,47 @@ load_dotenv(dotenv_path=env_path)
 AGENT_MODELS["pitch"] = "sonnet"
 
 # Focus area mapping - what challenge is the prospect most concerned about?
+# Product tier configuration for pitch generation
+PRODUCT_TIERS = {
+    "insights_only": {
+        "label": "Insights Only",
+        "price": "$7,500/OR/year",
+        "tagline": "Retrospective analytics & governance",
+        "key_features": [
+            "Block utilization dashboards with surgeon-level scorecards",
+            "Cancellation root cause analysis and pattern detection",
+            "First-case and turnover time tracking with benchmarks",
+            "Automated reporting replacing manual spreadsheets",
+        ],
+        "value_proposition": "Data-driven governance that enables accountability through visibility",
+    },
+    "with_or_dashboard": {
+        "label": "Insights + OR-Dashboard",
+        "price": "$12,000/OR/year",
+        "tagline": "In-room visibility & surgical safety",
+        "key_features": [
+            "Everything in Insights, plus:",
+            "Wall-mounted display showing real-time case status",
+            "Nurse clicker for capturing milestones directly into EHR",
+            "Active Time Out for surgical safety checklist compliance",
+        ],
+        "value_proposition": "Real-time visibility that keeps surgical teams aligned and ensures safety compliance",
+    },
+    "with_day_of_boards": {
+        "label": "Full Suite (Insights + OR-Dashboard + Day-of Boards)",
+        "price": "$15,000/OR/year",
+        "tagline": "Complete perioperative coordination",
+        "key_features": [
+            "Everything in Insights + OR-Dashboard, plus:",
+            "PreOp Board for patient readiness tracking",
+            "OR-Schedule Board with real-time schedule visibility",
+            "Family Waiting Board for HIPAA-compliant status updates",
+            "Predictive end times for overtime management",
+        ],
+        "value_proposition": "End-to-end perioperative coordination that prevents problems before they start",
+    },
+}
+
 FOCUS_AREAS = {
     "surgeon_governance": {
         "label": "Surgeon governance & block optimization",
@@ -155,12 +196,23 @@ def _build_pitch_prompt(
     opportunity_data: dict,
     roi_data: dict,
     dashboard_guidance: dict | None = None,
-    focus_areas: list[str] | None = None
+    focus_areas: list[str] | None = None,
+    product_tier: str = "insights_only",
 ) -> str:
     """Build the prompt for generating the pitch."""
     profile = AUDIENCE_PROFILES.get(audience, AUDIENCE_PROFILES["cfo"])
+    tier_config = PRODUCT_TIERS.get(product_tier, PRODUCT_TIERS["insights_only"])
     # Get all focus area configs
     focus_configs = [FOCUS_AREAS.get(fa) for fa in (focus_areas or []) if fa in FOCUS_AREAS]
+
+    # Build product tier section
+    tier_section = f"""
+PRODUCT BEING PITCHED: {tier_config['label']} ({tier_config['price']})
+Tagline: {tier_config['tagline']}
+Key Features:
+{chr(10).join('- ' + f for f in tier_config['key_features'])}
+Value Proposition: {tier_config['value_proposition']}
+"""
 
     # Build dashboard guidance section if available
     dashboard_section = ""
@@ -209,7 +261,8 @@ Objections to preempt: {', '.join(all_preempt_objections)}
     challenge_dashboards = f" Emphasize dashboards that address: {', '.join(focus_labels)}." if focus_labels else ""
     challenge_objections = f" Include responses to: {', '.join(all_preempt_objections)}." if all_preempt_objections else ""
 
-    return f"""You are preparing a sales pitch for LiveData Insights ($7,500/OR/year surgical analytics platform).
+    return f"""You are preparing a sales pitch for {tier_config['label']} ({tier_config['price']}).
+{tier_section}
 
 AUDIENCE: {profile['title']}
 Their focus: {profile['focus']}
@@ -222,8 +275,10 @@ FACILITY DATA:
 BIGGEST OPPORTUNITY:
 {json.dumps(opportunity_data, indent=2)}
 
-ROI CALCULATION:
+ROI CALCULATION (USE THESE EXACT NUMBERS):
 {json.dumps(roi_data, indent=2)}
+
+IMPORTANT: Use the exact values from ROI CALCULATION above. The investment is shown in "investment_breakdown". Do NOT calculate or estimate - use the numbers provided.
 {dashboard_section}
 Generate a MEETING PREP CHEAT SHEET with these sections:
 
@@ -266,9 +321,10 @@ class PitchAgent:
         current_results: dict | None,
         tracker: TokenTracker,
         focus_areas: list[str] | None = None,
+        product_tier: str = "insights_only",
     ) -> tuple[str, list[str]]:
         """
-        Autonomously prepare a pitch for the specified audience.
+        Autonomously prepare a pitch for the specified audience and product tier.
 
         Args:
             audience: Target audience key (cfo, ceo, coo, cno, chief_of_staff, or_manager)
@@ -276,11 +332,16 @@ class PitchAgent:
             current_results: Current calculation results
             tracker: Token usage tracker
             focus_areas: Optional list of focus area keys (surgeon_governance, cancellations, etc.)
+            product_tier: Product tier to pitch (insights_only, with_or_dashboard, with_day_of_boards)
 
         Returns:
             Tuple of (pitch_content, tools_used)
         """
         tools_used = []
+
+        # Validate product tier
+        if product_tier not in PRODUCT_TIERS:
+            product_tier = "insights_only"
 
         # Get focus area configs if provided
         focus_configs = [FOCUS_AREAS.get(fa) for fa in (focus_areas or []) if fa in FOCUS_AREAS]
@@ -293,42 +354,110 @@ class PitchAgent:
         opportunity_data = execute_tool("find_biggest_opportunity", {}, current_inputs)
         tools_used.append("find_biggest_opportunity")
 
-        # Step 3: Get ROI data from results or calculate
-        if current_results and "scenarios" in current_results:
-            scenarios = current_results.get("scenarios", {})
-            realistic = scenarios.get("realistic", {})
+        # Step 3: Get ROI data - prioritize tier-specific data from tiered_results
+        roi_data = None
 
-            # Handle both dict and object formats
-            if hasattr(realistic, "net_benefit"):
-                roi_data = {
-                    "net_benefit": realistic.net_benefit,
-                    "roi_percent": realistic.roi_percent,
-                    "payback_months": realistic.payback_months,
-                    "annual_cost": realistic.annual_cost,
-                    "annual_benefit": realistic.annual_benefit,
-                }
+        # Try to get tier-specific data from tiered_results
+        if current_results and "tiered_results" in current_results:
+            tiered = current_results.get("tiered_results", {})
+            scenarios = tiered.get("scenarios", {})
+            realistic_tiers = scenarios.get("realistic", {}).get("tiers", {})
+            tier_data = realistic_tiers.get(product_tier, {})
+
+            if tier_data:
+                # Handle both dict and object formats
+                if hasattr(tier_data, "net_benefit"):
+                    roi_data = {
+                        "net_benefit": tier_data.net_benefit,
+                        "roi_percent": tier_data.roi_percent,
+                        "payback_months": tier_data.payback_months,
+                        "annual_cost": tier_data.annual_cost,
+                        "annual_benefit": tier_data.annual_benefit,
+                        "lifetime_net_benefit": getattr(tier_data, "lifetime_net_benefit", 0),
+                        "lifetime_roi_percent": getattr(tier_data, "lifetime_roi_percent", 0),
+                    }
+                else:
+                    roi_data = {
+                        "net_benefit": tier_data.get("net_benefit", 0),
+                        "roi_percent": tier_data.get("roi_percent", 0),
+                        "payback_months": tier_data.get("payback_months", 0),
+                        "annual_cost": tier_data.get("annual_cost", 0),
+                        "annual_benefit": tier_data.get("annual_benefit", 0),
+                        "lifetime_net_benefit": tier_data.get("lifetime_net_benefit", 0),
+                        "lifetime_roi_percent": tier_data.get("lifetime_roi_percent", 0),
+                    }
+
+        # Fallback to base scenarios (Insights Only) if no tier data
+        if not roi_data:
+            if current_results and "scenarios" in current_results:
+                scenarios = current_results.get("scenarios", {})
+                realistic = scenarios.get("realistic", {})
+
+                # Handle both dict and object formats
+                if hasattr(realistic, "net_benefit"):
+                    roi_data = {
+                        "net_benefit": realistic.net_benefit,
+                        "roi_percent": realistic.roi_percent,
+                        "payback_months": realistic.payback_months,
+                        "annual_cost": realistic.annual_cost,
+                        "annual_benefit": realistic.annual_benefit,
+                        "lifetime_net_benefit": getattr(realistic, "lifetime_net_benefit", 0),
+                        "lifetime_roi_percent": getattr(realistic, "lifetime_roi_percent", 0),
+                    }
+                else:
+                    roi_data = {
+                        "net_benefit": realistic.get("net_benefit", 0),
+                        "roi_percent": realistic.get("roi_percent", 0),
+                        "payback_months": realistic.get("payback_months", 0),
+                        "annual_cost": realistic.get("annual_cost", 0),
+                        "annual_benefit": realistic.get("annual_benefit", 0),
+                        "lifetime_net_benefit": realistic.get("lifetime_net_benefit", 0),
+                        "lifetime_roi_percent": realistic.get("lifetime_roi_percent", 0),
+                    }
             else:
-                roi_data = {
-                    "net_benefit": realistic.get("net_benefit", 0),
-                    "roi_percent": realistic.get("roi_percent", 0),
-                    "payback_months": realistic.get("payback_months", 0),
-                    "annual_cost": realistic.get("annual_cost", 0),
-                    "annual_benefit": realistic.get("annual_benefit", 0),
-                }
-        else:
-            # Calculate if no results
-            from calculator import calculate_roi
-            from schemas import ROIInput
-            roi_input = ROIInput(**current_inputs)
-            result = calculate_roi(roi_input)
-            realistic = result.scenarios["realistic"]
-            roi_data = {
-                "net_benefit": realistic.net_benefit,
-                "roi_percent": realistic.roi_percent,
-                "payback_months": realistic.payback_months,
-                "annual_cost": realistic.annual_cost,
-                "annual_benefit": realistic.annual_benefit,
-            }
+                # Calculate if no results - for now just calculate base Insights
+                from calculator import calculate_roi, calculate_tiered_roi
+                from schemas import ROIInput
+                roi_input = ROIInput(**current_inputs)
+
+                # If requesting a non-Insights tier, calculate tiered results
+                if product_tier != "insights_only":
+                    tiered_result = calculate_tiered_roi(roi_input)
+                    tier_data = tiered_result.scenarios["realistic"].tiers[product_tier]
+                    roi_data = {
+                        "net_benefit": tier_data.net_benefit,
+                        "roi_percent": tier_data.roi_percent,
+                        "payback_months": tier_data.payback_months,
+                        "annual_cost": tier_data.annual_cost,
+                        "annual_benefit": tier_data.annual_benefit,
+                        "lifetime_net_benefit": tier_data.lifetime_net_benefit,
+                        "lifetime_roi_percent": tier_data.lifetime_roi_percent,
+                    }
+                else:
+                    result = calculate_roi(roi_input)
+                    realistic = result.scenarios["realistic"]
+                    roi_data = {
+                        "net_benefit": realistic.net_benefit,
+                        "roi_percent": realistic.roi_percent,
+                        "payback_months": realistic.payback_months,
+                        "annual_cost": realistic.annual_cost,
+                        "annual_benefit": realistic.annual_benefit,
+                        "lifetime_net_benefit": realistic.lifetime_net_benefit,
+                        "lifetime_roi_percent": realistic.lifetime_roi_percent,
+                    }
+
+        # Add tier info to roi_data for context
+        tier_config = PRODUCT_TIERS.get(product_tier, PRODUCT_TIERS["insights_only"])
+        roi_data["product_tier"] = product_tier
+        roi_data["tier_label"] = tier_config["label"]
+        roi_data["tier_price"] = tier_config["price"]
+
+        # Add explicit OR count and investment breakdown for clarity
+        or_count = current_inputs.get("or_count", 10)
+        roi_data["or_count"] = or_count
+        roi_data["annual_investment"] = roi_data.get("annual_cost", 0)
+        roi_data["investment_per_or"] = roi_data["annual_investment"] / or_count if or_count > 0 else 0
+        roi_data["investment_breakdown"] = f"{tier_config['price']} x {or_count} ORs = ${roi_data['annual_investment']:,.0f}/year"
 
         # Step 4: Get dashboard guidance - prioritize focus area dashboards if provided
         profile = AUDIENCE_PROFILES.get(audience, AUDIENCE_PROFILES["cfo"])
@@ -381,7 +510,7 @@ class PitchAgent:
         # Step 6: Synthesize into pitch using LLM
         prompt = _build_pitch_prompt(
             audience, facility_data, opportunity_data, roi_data,
-            dashboard_guidance, focus_areas
+            dashboard_guidance, focus_areas, product_tier
         )
 
         response = self.client.messages.create(
@@ -409,3 +538,8 @@ class PitchAgent:
     def get_available_focus_areas() -> dict:
         """Return available focus area options."""
         return {key: area["label"] for key, area in FOCUS_AREAS.items()}
+
+    @staticmethod
+    def get_available_tiers() -> dict:
+        """Return available product tier options."""
+        return {key: tier["label"] for key, tier in PRODUCT_TIERS.items()}

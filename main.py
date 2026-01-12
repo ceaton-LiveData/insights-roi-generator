@@ -41,6 +41,7 @@ class ChatResponse(BaseModel):
 class PitchRequest(BaseModel):
     audience: str  # cfo, ceo, coo, cno, chief_of_staff, or_manager
     focus_areas: Optional[list[str]] = None  # List of: surgeon_governance, cancellations, fcots, overtime, executive_visibility, general_efficiency
+    product_tier: Optional[str] = "insights_only"  # insights_only, with_or_dashboard, with_day_of_boards
     current_inputs: dict
     current_results: Optional[dict] = None
 
@@ -49,6 +50,8 @@ class PitchResponse(BaseModel):
     pitch: str
     audience: str
     audience_title: str
+    product_tier: str
+    product_tier_label: str
     focus_areas: Optional[list[str]] = None
     focus_area_labels: Optional[list[str]] = None
     tools_used: list[str]
@@ -297,6 +300,12 @@ def get_pitch_focus_areas():
     return PitchAgent.get_available_focus_areas()
 
 
+@app.get("/pitch/tiers")
+def get_pitch_tiers():
+    """Return available product tier options for pitch preparation."""
+    return PitchAgent.get_available_tiers()
+
+
 @app.post("/pitch", response_model=PitchResponse)
 def prepare_pitch(
     request: PitchRequest,
@@ -324,6 +333,7 @@ def prepare_pitch(
             current_results=request.current_results,
             tracker=tracker,
             focus_areas=request.focus_areas,
+            product_tier=request.product_tier or "insights_only",
         )
 
         audiences = PitchAgent.get_available_audiences()
@@ -331,6 +341,10 @@ def prepare_pitch(
 
         all_focus_areas = PitchAgent.get_available_focus_areas()
         focus_area_labels = [all_focus_areas.get(fa) for fa in (request.focus_areas or []) if fa in all_focus_areas]
+
+        tier_labels = PitchAgent.get_available_tiers()
+        product_tier = request.product_tier or "insights_only"
+        product_tier_label = tier_labels.get(product_tier, product_tier)
 
         response_time_ms = int((time.time() - start_time) * 1000)
 
@@ -343,6 +357,7 @@ def prepare_pitch(
                 "block_utilization_pct": request.current_inputs.get("block_utilization_pct"),
                 "cancellation_rate_pct": request.current_inputs.get("cancellation_rate_pct"),
                 "focus_areas": request.focus_areas,
+                "product_tier": product_tier,
             },
             tools_used=tools_used,
             response_time_ms=response_time_ms,
@@ -353,6 +368,8 @@ def prepare_pitch(
             pitch=pitch_content,
             audience=request.audience,
             audience_title=audience_title,
+            product_tier=product_tier,
+            product_tier_label=product_tier_label,
             focus_areas=request.focus_areas,
             focus_area_labels=focus_area_labels if focus_area_labels else None,
             tools_used=tools_used,
@@ -378,6 +395,8 @@ def prepare_pitch(
             pitch=f"Error preparing pitch: {str(e)}",
             audience=request.audience,
             audience_title=request.audience,
+            product_tier=request.product_tier or "insights_only",
+            product_tier_label=request.product_tier or "Insights Only",
             focus_areas=request.focus_areas,
             tools_used=[],
             token_usage={"total_input": 0, "total_output": 0, "cost_usd": 0, "by_agent": {}},

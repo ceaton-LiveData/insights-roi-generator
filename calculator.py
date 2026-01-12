@@ -695,11 +695,15 @@ def _calculate_tiered_scenario(
         year1_benefit = (insights_benefit * insights_year1_factor) + (addon_benefit * addon_year1_factor)
 
     # Year 1 cost includes implementation cost from inputs
-    year1_cost = annual_cost + inputs.implementation_cost
+    implementation_cost = inputs.implementation_cost
+    year1_total_cost = annual_cost + implementation_cost
 
-    # ROI and payback calculations
-    net_benefit = annual_benefit - annual_cost
-    roi_percent = (net_benefit / annual_cost) * 100 if annual_cost > 0 else 0
+    # ROI and payback calculations - NOW INCLUDING IMPLEMENTATION COST
+    # Net benefit for Year 1 (includes implementation cost)
+    net_benefit = annual_benefit - year1_total_cost
+
+    # ROI based on Year 1 total cost (including implementation)
+    roi_percent = (net_benefit / year1_total_cost) * 100 if year1_total_cost > 0 else 0
 
     # Payback includes implementation delay before benefits start
     # Insights: 45 days, OR-Dashboard/Day-of Boards: 90 days
@@ -709,14 +713,33 @@ def _calculate_tiered_scenario(
         # For tiers with add-ons, use the longer delay since full benefits require add-ons
         implementation_delay_months = IMPLEMENTATION_DELAYS["or_dashboard"] / 30
 
+    # Payback considers total Year 1 cost including implementation
     if annual_benefit > 0:
-        months_to_recover = annual_cost / (annual_benefit / 12)
+        months_to_recover = year1_total_cost / (annual_benefit / 12)
         payback_months = implementation_delay_months + months_to_recover
     else:
         payback_months = 999
 
+    # ===== LIFETIME VALUE CALCULATIONS =====
+    contract_years = inputs.contract_length_years
+    retention_rate = inputs.benefit_retention_pct / 100
+
+    if contract_years == 1:
+        lifetime_benefit = annual_benefit
+    else:
+        # Year 1 full benefit + Years 2+ at retention rate
+        years_after_first = contract_years - 1
+        lifetime_benefit = annual_benefit + (annual_benefit * retention_rate * years_after_first)
+
+    # Lifetime cost = annual cost * years + one-time implementation cost
+    lifetime_cost = (annual_cost * contract_years) + implementation_cost
+    lifetime_net_benefit = lifetime_benefit - lifetime_cost
+    lifetime_roi_percent = (lifetime_net_benefit / lifetime_cost) * 100 if lifetime_cost > 0 else 0
+
     # Build notes for transparency
     notes = []
+    if implementation_cost > 0:
+        notes.append(f"Year 1 includes ${implementation_cost:,.0f} implementation cost")
     if tier != ProductTier.INSIGHTS_ONLY:
         notes.append(f"Insights benefits begin after {IMPLEMENTATION_DELAYS['insights']} days")
         notes.append(f"Add-on benefits begin after {IMPLEMENTATION_DELAYS['or_dashboard']} days")
@@ -739,8 +762,13 @@ def _calculate_tiered_scenario(
         ),
         capture_rates_applied=capture_rates,
         year1_benefit=round(year1_benefit, 2),
-        year1_cost=round(year1_cost, 2),
-        year1_net_benefit=round(year1_benefit - year1_cost, 2),
+        year1_cost=round(year1_total_cost, 2),
+        year1_net_benefit=round(year1_benefit - year1_total_cost, 2),
+        # Lifetime value fields
+        lifetime_benefit=round(lifetime_benefit, 2),
+        lifetime_cost=round(lifetime_cost, 2),
+        lifetime_net_benefit=round(lifetime_net_benefit, 2),
+        lifetime_roi_percent=round(lifetime_roi_percent, 1),
         notes=notes,
     )
 

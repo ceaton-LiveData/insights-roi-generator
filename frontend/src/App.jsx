@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import InputForm from './components/InputForm'
+import ROISummary from './components/ROISummary'
 import ROIGraph from './components/ROIGraph'
 import ResultsDisplay from './components/ResultsDisplay'
 import AnalysisDisplay from './components/AnalysisDisplay'
@@ -7,6 +8,9 @@ import HowItWorks from './components/HowItWorks'
 import BenchmarkSources from './components/BenchmarkSources'
 import ChatPanel from './components/ChatPanel'
 import ImplementationRoadmap from './components/ImplementationRoadmap'
+import TieredComparison from './components/TieredComparison'
+import ExportModal from './components/ExportModal'
+import ExportView from './components/ExportView'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
 
@@ -62,6 +66,11 @@ function App() {
   const [error, setError] = useState(null)
   const [chatOpen, setChatOpen] = useState(false)
   const [roadmapOpen, setRoadmapOpen] = useState(false)
+  const [exportModalOpen, setExportModalOpen] = useState(false)
+  const [exportViewOpen, setExportViewOpen] = useState(false)
+  const [exportTier, setExportTier] = useState('insights_only')
+  const [exportFormat, setExportFormat] = useState('full')
+  const [lastPitch, setLastPitch] = useState(null)
 
   // Initialize session ID on mount
   useEffect(() => {
@@ -130,6 +139,27 @@ function App() {
     }
   }
 
+  const handleExport = (selectedTier, selectedFormat) => {
+    setExportTier(selectedTier)
+    setExportFormat(selectedFormat)
+    setExportViewOpen(true)
+  }
+
+  // If export view is open, show only the export view
+  if (exportViewOpen) {
+    return (
+      <ExportView
+        inputs={inputs}
+        results={results}
+        analysis={analysis}
+        pitch={lastPitch}
+        highlightedTier={exportTier}
+        exportFormat={exportFormat}
+        onClose={() => setExportViewOpen(false)}
+      />
+    )
+  }
+
   return (
     <div className="app">
       <header className="app-header">
@@ -156,6 +186,41 @@ function App() {
 
         {results && (
           <>
+            <section className="summary-section">
+              <ROISummary
+                results={results}
+                recommendedScenario={analysis?.recommended_scenario || 'realistic'}
+                contractYears={inputs.contract_length_years}
+                implementationCost={inputs.implementation_cost}
+              />
+              <div className="summary-actions">
+                <button
+                  className="btn-roadmap"
+                  onClick={() => setRoadmapOpen(true)}
+                >
+                  <span className="btn-roadmap-icon">&#x1F4C8;</span>
+                  View Implementation Roadmap
+                </button>
+                <button
+                  className="btn-export-summary"
+                  onClick={() => setExportModalOpen(true)}
+                >
+                  <span className="btn-export-summary-icon">&#x1F4C4;</span>
+                  Export Summary
+                </button>
+              </div>
+            </section>
+
+            {/* Product Tier Comparison - right after hero */}
+            {results.tiered_results && (
+              <section id="tiered-comparison" className="tiered-section">
+                <TieredComparison
+                  tieredResults={results.tiered_results}
+                  scenario="realistic"
+                />
+              </section>
+            )}
+
             <section className="graph-section">
               <ROIGraph
                 results={results}
@@ -166,15 +231,6 @@ function App() {
             </section>
 
             <section className="results-section">
-              <div className="results-actions">
-                <button
-                  className="btn-roadmap"
-                  onClick={() => setRoadmapOpen(true)}
-                >
-                  <span className="btn-roadmap-icon">&#x1F4C8;</span>
-                  View Implementation Roadmap
-                </button>
-              </div>
               <ResultsDisplay
                 results={results}
                 recommendedScenario={analysis?.recommended_scenario}
@@ -206,6 +262,7 @@ function App() {
         currentResults={results}
         isOpen={chatOpen}
         onToggle={() => setChatOpen(!chatOpen)}
+        onPitchGenerated={setLastPitch}
       />
 
       <ImplementationRoadmap
@@ -213,6 +270,12 @@ function App() {
         onClose={() => setRoadmapOpen(false)}
         currentInputs={inputs}
         currentResults={results}
+      />
+
+      <ExportModal
+        isOpen={exportModalOpen}
+        onClose={() => setExportModalOpen(false)}
+        onExport={handleExport}
       />
     </div>
   )

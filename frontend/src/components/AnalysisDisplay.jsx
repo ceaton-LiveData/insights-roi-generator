@@ -1,3 +1,28 @@
+// Helper to render inline markdown (bold text)
+function renderInlineMarkdown(text) {
+  if (!text) return text
+
+  const parts = []
+  let remaining = text
+  let partKey = 0
+
+  while (remaining.length > 0) {
+    const boldMatch = remaining.match(/\*\*(.+?)\*\*/)
+    if (boldMatch) {
+      const beforeBold = remaining.substring(0, boldMatch.index)
+      if (beforeBold) {
+        parts.push(<span key={partKey++}>{beforeBold}</span>)
+      }
+      parts.push(<strong key={partKey++}>{boldMatch[1]}</strong>)
+      remaining = remaining.substring(boldMatch.index + boldMatch[0].length)
+    } else {
+      parts.push(<span key={partKey++}>{remaining}</span>)
+      break
+    }
+  }
+  return parts.length > 0 ? parts : text
+}
+
 function AnalysisDisplay({ analysis }) {
   if (!analysis) {
     return null
@@ -19,7 +44,7 @@ function AnalysisDisplay({ analysis }) {
       {narrative && (
         <div className="analysis-card">
           <h3>Executive Summary</h3>
-          <p className="narrative-text">{narrative}</p>
+          <p className="narrative-text">{renderInlineMarkdown(narrative)}</p>
         </div>
       )}
 
@@ -28,7 +53,7 @@ function AnalysisDisplay({ analysis }) {
           <h3>Talking Points</h3>
           <ul className="talking-points">
             {talking_points.map((point, index) => (
-              <li key={index}>{point}</li>
+              <li key={index}>{renderInlineMarkdown(point)}</li>
             ))}
           </ul>
         </div>
@@ -40,7 +65,7 @@ function AnalysisDisplay({ analysis }) {
           {Object.entries(objection_responses).map(([key, response]) => (
             <div key={key} className="objection-item">
               <h4>{objectionLabels[key] || key}</h4>
-              <p>{response}</p>
+              <p>{renderInlineMarkdown(response)}</p>
             </div>
           ))}
         </div>

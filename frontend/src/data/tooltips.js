@@ -55,42 +55,43 @@ export const BENCHMARK_SOURCES = {
   or_cost_per_minute: {
     range: "$36-62/min",
     sources: [
-      { name: "JAMA Surgery", year: 2018, detail: "California hospital financial data, mean $36-37/min" },
-      { name: "Journal of Orthopaedic Business", year: 2022, detail: "Literature review mean $46.04/min" }
+      { name: "JAMA Surgery", year: 2018, detail: "California hospital financial data, mean $36-37/min", url: "https://jamanetwork.com/journals/jamasurgery/fullarticle/2673385" },
+      { name: "Journal of Orthopaedic Business", year: 2022, detail: "Literature review mean $46.04/min", url: "https://jorthobusiness.org/index.php/jorthobusiness/article/view/23" }
     ]
   },
   block_utilization: {
     target: "75-80%",
     sources: [
-      { name: "Surgical Directions", year: 2025, detail: "Industry benchmark for Pareto efficiency" },
-      { name: "Impact Advisors", year: 2025, detail: "Primary hour utilization benchmark" }
+      { name: "Surgical Directions", year: 2017, detail: "Industry benchmark for Pareto efficiency", url: "https://www.surgicaldirections.com/insights/whitepaper/2017/10/03/whats-the-capacity-of-my-or-how-can-i-maximize-block-utilization/" },
+      { name: "Impact Advisors", year: 2025, detail: "Primary hour utilization benchmark", url: "https://www.impact-advisors.com/article/surgical-block-utilization/" }
     ]
   },
   fcots: {
     target: "90%",
     sources: [
-      { name: "Plante Moran", year: 2023, detail: "High-performing organizations achieve 90%+" },
-      { name: "OR Benchmark Collaborative", year: 2012, detail: "90th percentile median: 88.3%" }
+      { name: "Plante Moran", year: 2023, detail: "High-performing organizations achieve 90%+", url: "https://www.plantemoran.com/explore-our-thinking/insight/2023/01/first-case-ontime-a-proven-strategy-to-improve-your-or-efficiency" },
+      { name: "OR Benchmark Collaborative", year: 2012, detail: "90th percentile median: 88.3%", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9448658/" }
     ]
   },
   turnover: {
     target: "20-25 min",
     sources: [
-      { name: "LeanTaaS", year: 2023, detail: "Best-in-class facilities" },
-      { name: "31-hospital benchmark study", year: 2022, detail: "Best performers <25 min" }
+      { name: "31-Hospital Study", year: 2016, detail: "Best performers average <25 min", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5256645/" },
+      { name: "Plante Moran", year: 2019, detail: "High-performers average 20 min or less", url: "https://www.plantemoran.com/explore-our-thinking/insight/2019/10/have-you-compared-your-operating-room-performance-to-industry-benchmarks" }
     ]
   },
   cancellation_rate: {
     target: "<5%",
     sources: [
-      { name: "OR Manager", year: 2023, detail: "Efficient OR standard" },
-      { name: "IISE Six Sigma study", year: 2022, detail: "National benchmark 7-8%" }
+      { name: "IISE Six Sigma Study", year: 2022, detail: "National benchmark 7-8%", url: "https://www.iise.org/SHS/Details.aspx?id=18724" },
+      { name: "Macario/Anesthesiology", year: 2006, detail: "<5% best-in-class, 5-10% average", url: "https://enhancehc.com/wp-content/uploads/2018/12/OR-Efficiency-and-Throughput-Presentation.pdf" }
     ]
   },
   revenue_per_case: {
     range: "$2,000-$6,400",
     sources: [
-      { name: "HST Pathways", year: 2024, detail: "Average net revenue varies significantly by specialty" }
+      { name: "HST Pathways", year: 2024, detail: "State of the Industry Report - varies by specialty", url: "https://www.hstpathways.com/resources/surgery-center-industry-report/" },
+      { name: "Becker's ASC", year: 2025, detail: "Orthopedics $6,419; Ophthalmology $1,634", url: "https://www.beckersasc.com/asc-transactions-and-valuation-issues/which-asc-specialty-has-the-highest-case-revenue/" }
     ]
   }
 };

@@ -1,6 +1,40 @@
 import { useState } from 'react'
 import Tooltip from './Tooltip'
 
+// Tier-specific tooltips for benefit categories
+const TIER_BENEFIT_TOOLTIPS = {
+  unlocked_capacity_revenue: {
+    insights_only: "Revenue from additional cases via improved block utilization. Insights provides full governance visibility through surgeon scorecards and block analytics.",
+    with_or_dashboard: "Same as Insights Only. Unlocked capacity is governance-driven, not affected by real-time products.",
+    with_day_of_boards: "Same as Insights Only. Unlocked capacity is governance-driven, not affected by real-time products.",
+  },
+  cancellation_protection: {
+    insights_only: "Revenue protected by identifying cancellation patterns. Insights captures ~45% - shows root causes but can't intervene same-day.",
+    with_or_dashboard: "Same as Insights Only (~45%). OR-Dashboard focuses on in-room visibility, not pre-op intervention.",
+    with_day_of_boards: "Revenue protected by PreOp Board catching missing prerequisites before surgery. Captures 95% - prevents cancellations before they happen.",
+  },
+  overtime_savings: {
+    insights_only: "Overtime savings from accountability and visibility. Insights captures ~40% through retrospective turnover tracking.",
+    with_or_dashboard: "Overtime savings improved by real-time case visibility. OR-Dashboard captures ~50% through better team coordination.",
+    with_day_of_boards: "Maximum overtime savings from predictive scheduling. Day-of Boards captures 85-90% with end-time predictions and schedule optimization.",
+  },
+  reporting_cost_savings: {
+    insights_only: "Savings from automated dashboard reporting replacing manual spreadsheets. Full value captured - this is core Insights functionality.",
+    with_or_dashboard: "Same as Insights Only. Reporting automation is fully captured by the base Insights product.",
+    with_day_of_boards: "Same as Insights Only. Reporting automation is fully captured by the base Insights product.",
+  },
+  data_accuracy: {
+    insights_only: "Value from more accurate surgical timestamps. Insights relies on EHR data quality - no additional capture beyond existing accuracy.",
+    with_or_dashboard: "Maximum data accuracy value. Nurse clicker captures real-time milestones directly into EHR, eliminating manual timestamp entry errors.",
+    with_day_of_boards: "Same as OR-Dashboard. Data accuracy is captured by the nurse clicker in OR-Dashboard.",
+  },
+  surgical_safety: {
+    insights_only: "Compliance documentation value. Insights has no surgical safety capture - this requires Active Time Out.",
+    with_or_dashboard: "Compliance documentation from Active Time Out display. Ensures whole team sees safety checklist - reduces Never Events risk and improves audit readiness.",
+    with_day_of_boards: "Same as OR-Dashboard. Surgical safety is captured by Active Time Out in OR-Dashboard.",
+  },
+}
+
 const TIER_LABELS = {
   insights_only: 'Insights Only',
   with_or_dashboard: 'Insights + OR-Dashboard',
@@ -79,6 +113,16 @@ function TieredComparison({ tieredResults, scenario = 'realistic' }) {
     }).format(value)
   }
 
+  const formatCurrencyShort = (value) => {
+    if (Math.abs(value) >= 1000000) {
+      return `$${(value / 1000000).toFixed(1)}M`
+    }
+    if (Math.abs(value) >= 1000) {
+      return `$${(value / 1000).toFixed(0)}K`
+    }
+    return `$${value}`
+  }
+
   const formatPercent = (value) => {
     return `${(value * 100).toFixed(0)}%`
   }
@@ -86,69 +130,75 @@ function TieredComparison({ tieredResults, scenario = 'realistic' }) {
   const tiers = scenarioData.tiers
   const incremental = scenarioData.incremental_value
 
+  // Short labels for hero cards
+  const TIER_SHORT_LABELS = {
+    insights_only: 'Insights Only',
+    with_or_dashboard: '+ OR-Dashboard',
+    with_day_of_boards: '+ Day-of Boards',
+  }
+
+  const TIER_PRICES = {
+    insights_only: '$7,500/OR',
+    with_or_dashboard: '$12,000/OR',
+    with_day_of_boards: '$15,000/OR',
+  }
+
   return (
     <div className="tiered-comparison">
+      {/* Section Header */}
+      <div className="tiered-header">
+        <h3 className="tiered-title">Product Tier Comparison</h3>
+        <p className="tiered-subtitle">
+          Add real-time products to increase value capture
+        </p>
+      </div>
+
+      {/* Hero Cards - Always visible */}
+      <div className="tiered-hero">
+        {['insights_only', 'with_or_dashboard', 'with_day_of_boards'].map((tierKey) => {
+          const tier = tiers[tierKey]
+          if (!tier) return null
+
+          const isBase = tierKey === 'insights_only'
+
+          return (
+            <div
+              key={tierKey}
+              className={`tiered-hero-card ${isBase ? 'base' : ''}`}
+              style={{ '--tier-color': TIER_COLORS[tierKey] }}
+            >
+              <div className="tiered-hero-header">
+                <span className="tiered-hero-name">{TIER_SHORT_LABELS[tierKey]}</span>
+                <span className="tiered-hero-price">{TIER_PRICES[tierKey]}</span>
+              </div>
+              <div className="tiered-hero-metrics">
+                <div className="tiered-hero-metric primary">
+                  <span className="tiered-hero-value">{formatCurrencyShort(tier.net_benefit)}</span>
+                  <span className="tiered-hero-label">Net Benefit</span>
+                </div>
+                <div className="tiered-hero-metric">
+                  <span className="tiered-hero-value">{tier.roi_percent.toFixed(0)}%</span>
+                  <span className="tiered-hero-label">ROI</span>
+                </div>
+              </div>
+              {isBase && <span className="tiered-hero-badge">Base</span>}
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Expand for details */}
       <button
-        className="tiered-toggle"
+        className="tiered-expand-btn"
         onClick={() => setIsExpanded(!isExpanded)}
         aria-expanded={isExpanded}
       >
-        <span className="tiered-toggle-icon">{isExpanded ? '▼' : '▶'}</span>
-        <span className="tiered-toggle-text">
-          Product Tier Comparison
-          <Tooltip text="Compare ROI across product configurations: Insights alone vs. with OR-Dashboard and Day-of Boards add-ons." />
-        </span>
+        <span>{isExpanded ? 'Hide Details' : 'Show Details'}</span>
+        <span className="tiered-expand-icon">{isExpanded ? '−' : '+'}</span>
       </button>
 
       {isExpanded && (
         <div className="tiered-content">
-          <p className="tiered-intro">
-            See how adding OR-Dashboard and Day-of Boards increases value capture for each improvement area.
-          </p>
-
-          {/* Tier comparison cards */}
-          <div className="tier-cards">
-            {['insights_only', 'with_or_dashboard', 'with_day_of_boards'].map((tierKey) => {
-              const tier = tiers[tierKey]
-              if (!tier) return null
-
-              return (
-                <div
-                  key={tierKey}
-                  className="tier-card"
-                  style={{ borderTopColor: TIER_COLORS[tierKey] }}
-                >
-                  <h4 className="tier-card-title" style={{ color: TIER_COLORS[tierKey] }}>
-                    {TIER_LABELS[tierKey]}
-                  </h4>
-                  <div className="tier-card-cost">
-                    {formatCurrency(tier.annual_cost)}/year
-                  </div>
-
-                  <div className="tier-card-metrics">
-                    <div className="tier-metric">
-                      <span className="tier-metric-label">Annual Benefit</span>
-                      <span className="tier-metric-value positive">
-                        {formatCurrency(tier.annual_benefit)}
-                      </span>
-                    </div>
-                    <div className="tier-metric">
-                      <span className="tier-metric-label">Net Benefit</span>
-                      <span className={`tier-metric-value ${tier.net_benefit >= 0 ? 'positive' : 'negative'}`}>
-                        {formatCurrency(tier.net_benefit)}
-                      </span>
-                    </div>
-                    <div className="tier-metric">
-                      <span className="tier-metric-label">ROI</span>
-                      <span className="tier-metric-value positive">
-                        {tier.roi_percent.toFixed(0)}%
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
 
           {/* Incremental value callout */}
           <div className="incremental-value">
@@ -225,6 +275,193 @@ function TieredComparison({ tieredResults, scenario = 'realistic' }) {
                 </tbody>
               </table>
             )}
+          </div>
+
+          {/* Financial Summary Table */}
+          <div className="financial-summary">
+            <h4>Financial Summary by Tier</h4>
+            <table className="financial-summary-table">
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th>Insights Only</th>
+                  <th>+ OR-Dashboard</th>
+                  <th>+ Day-of Boards</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Annual Investment</td>
+                  <td>{formatCurrency(tiers.insights_only?.annual_cost || 0)}</td>
+                  <td>{formatCurrency(tiers.with_or_dashboard?.annual_cost || 0)}</td>
+                  <td>{formatCurrency(tiers.with_day_of_boards?.annual_cost || 0)}</td>
+                </tr>
+                <tr>
+                  <td>Annual Benefit</td>
+                  <td className="positive">{formatCurrency(tiers.insights_only?.annual_benefit || 0)}</td>
+                  <td className="positive">{formatCurrency(tiers.with_or_dashboard?.annual_benefit || 0)}</td>
+                  <td className="positive">{formatCurrency(tiers.with_day_of_boards?.annual_benefit || 0)}</td>
+                </tr>
+                <tr className="highlight">
+                  <td>Year 1 Net Benefit</td>
+                  <td className={tiers.insights_only?.net_benefit >= 0 ? 'positive' : 'negative'}>
+                    {formatCurrency(tiers.insights_only?.net_benefit || 0)}
+                  </td>
+                  <td className={tiers.with_or_dashboard?.net_benefit >= 0 ? 'positive' : 'negative'}>
+                    {formatCurrency(tiers.with_or_dashboard?.net_benefit || 0)}
+                  </td>
+                  <td className={tiers.with_day_of_boards?.net_benefit >= 0 ? 'positive' : 'negative'}>
+                    {formatCurrency(tiers.with_day_of_boards?.net_benefit || 0)}
+                  </td>
+                </tr>
+                <tr>
+                  <td>ROI %</td>
+                  <td className="positive">{(tiers.insights_only?.roi_percent || 0).toFixed(0)}%</td>
+                  <td className="positive">{(tiers.with_or_dashboard?.roi_percent || 0).toFixed(0)}%</td>
+                  <td className="positive">{(tiers.with_day_of_boards?.roi_percent || 0).toFixed(0)}%</td>
+                </tr>
+                <tr>
+                  <td>Payback Period</td>
+                  <td>{(tiers.insights_only?.payback_months || 0).toFixed(1)} mo</td>
+                  <td>{(tiers.with_or_dashboard?.payback_months || 0).toFixed(1)} mo</td>
+                  <td>{(tiers.with_day_of_boards?.payback_months || 0).toFixed(1)} mo</td>
+                </tr>
+                <tr className="highlight">
+                  <td>Lifetime Net Value</td>
+                  <td className={tiers.insights_only?.lifetime_net_benefit >= 0 ? 'positive' : 'negative'}>
+                    {formatCurrency(tiers.insights_only?.lifetime_net_benefit || 0)}
+                  </td>
+                  <td className={tiers.with_or_dashboard?.lifetime_net_benefit >= 0 ? 'positive' : 'negative'}>
+                    {formatCurrency(tiers.with_or_dashboard?.lifetime_net_benefit || 0)}
+                  </td>
+                  <td className={tiers.with_day_of_boards?.lifetime_net_benefit >= 0 ? 'positive' : 'negative'}>
+                    {formatCurrency(tiers.with_day_of_boards?.lifetime_net_benefit || 0)}
+                  </td>
+                </tr>
+                <tr>
+                  <td>Lifetime ROI %</td>
+                  <td className="positive">{(tiers.insights_only?.lifetime_roi_percent || 0).toFixed(0)}%</td>
+                  <td className="positive">{(tiers.with_or_dashboard?.lifetime_roi_percent || 0).toFixed(0)}%</td>
+                  <td className="positive">{(tiers.with_day_of_boards?.lifetime_roi_percent || 0).toFixed(0)}%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* Benefit Breakdown by Category */}
+          <div className="benefit-breakdown">
+            <h4>Annual Benefit by Category</h4>
+            <p className="benefit-breakdown-intro">
+              Where the value comes from at each tier level
+            </p>
+            <table className="benefit-breakdown-table">
+              <thead>
+                <tr>
+                  <th>Value Category</th>
+                  <th>Insights Only</th>
+                  <th>+ OR-Dashboard</th>
+                  <th>+ Day-of Boards</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Unlocked Capacity</td>
+                  <td className="positive">
+                    {formatCurrency(tiers.insights_only?.breakdown?.unlocked_capacity_revenue || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.unlocked_capacity_revenue.insights_only} />
+                  </td>
+                  <td className="positive">
+                    {formatCurrency(tiers.with_or_dashboard?.breakdown?.unlocked_capacity_revenue || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.unlocked_capacity_revenue.with_or_dashboard} />
+                  </td>
+                  <td className="positive">
+                    {formatCurrency(tiers.with_day_of_boards?.breakdown?.unlocked_capacity_revenue || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.unlocked_capacity_revenue.with_day_of_boards} />
+                  </td>
+                </tr>
+                <tr>
+                  <td>Cancellation Protection</td>
+                  <td className="positive">
+                    {formatCurrency(tiers.insights_only?.breakdown?.cancellation_protection || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.cancellation_protection.insights_only} />
+                  </td>
+                  <td className="positive">
+                    {formatCurrency(tiers.with_or_dashboard?.breakdown?.cancellation_protection || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.cancellation_protection.with_or_dashboard} />
+                  </td>
+                  <td className="positive">
+                    {formatCurrency(tiers.with_day_of_boards?.breakdown?.cancellation_protection || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.cancellation_protection.with_day_of_boards} />
+                  </td>
+                </tr>
+                <tr>
+                  <td>Overtime Savings</td>
+                  <td className="positive">
+                    {formatCurrency(tiers.insights_only?.breakdown?.overtime_savings || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.overtime_savings.insights_only} />
+                  </td>
+                  <td className="positive">
+                    {formatCurrency(tiers.with_or_dashboard?.breakdown?.overtime_savings || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.overtime_savings.with_or_dashboard} />
+                  </td>
+                  <td className="positive">
+                    {formatCurrency(tiers.with_day_of_boards?.breakdown?.overtime_savings || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.overtime_savings.with_day_of_boards} />
+                  </td>
+                </tr>
+                <tr>
+                  <td>Reporting Savings</td>
+                  <td className="positive">
+                    {formatCurrency(tiers.insights_only?.breakdown?.reporting_cost_savings || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.reporting_cost_savings.insights_only} />
+                  </td>
+                  <td className="positive">
+                    {formatCurrency(tiers.with_or_dashboard?.breakdown?.reporting_cost_savings || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.reporting_cost_savings.with_or_dashboard} />
+                  </td>
+                  <td className="positive">
+                    {formatCurrency(tiers.with_day_of_boards?.breakdown?.reporting_cost_savings || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.reporting_cost_savings.with_day_of_boards} />
+                  </td>
+                </tr>
+                <tr>
+                  <td>Data Accuracy</td>
+                  <td className="positive">
+                    {formatCurrency(tiers.insights_only?.breakdown?.data_accuracy || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.data_accuracy.insights_only} />
+                  </td>
+                  <td className="positive">
+                    {formatCurrency(tiers.with_or_dashboard?.breakdown?.data_accuracy || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.data_accuracy.with_or_dashboard} />
+                  </td>
+                  <td className="positive">
+                    {formatCurrency(tiers.with_day_of_boards?.breakdown?.data_accuracy || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.data_accuracy.with_day_of_boards} />
+                  </td>
+                </tr>
+                <tr>
+                  <td>Surgical Safety</td>
+                  <td className="positive">
+                    {formatCurrency(tiers.insights_only?.breakdown?.surgical_safety || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.surgical_safety.insights_only} />
+                  </td>
+                  <td className="positive">
+                    {formatCurrency(tiers.with_or_dashboard?.breakdown?.surgical_safety || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.surgical_safety.with_or_dashboard} />
+                  </td>
+                  <td className="positive">
+                    {formatCurrency(tiers.with_day_of_boards?.breakdown?.surgical_safety || 0)}
+                    <Tooltip text={TIER_BENEFIT_TOOLTIPS.surgical_safety.with_day_of_boards} />
+                  </td>
+                </tr>
+                <tr className="total-row">
+                  <td><strong>Total Annual Benefit</strong></td>
+                  <td className="positive"><strong>{formatCurrency(tiers.insights_only?.annual_benefit || 0)}</strong></td>
+                  <td className="positive"><strong>{formatCurrency(tiers.with_or_dashboard?.annual_benefit || 0)}</strong></td>
+                  <td className="positive"><strong>{formatCurrency(tiers.with_day_of_boards?.annual_benefit || 0)}</strong></td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
           {/* How Each Product Drives ROI */}

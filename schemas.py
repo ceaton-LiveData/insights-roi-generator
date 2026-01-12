@@ -238,14 +238,19 @@ class TieredScenarioResult(BaseModel):
     tier_label: str = Field(..., description="Human-readable tier name")
     annual_benefit: float = Field(..., description="Total annual benefit after capture rates ($)")
     annual_cost: float = Field(..., description="Annual product cost for this tier ($)")
-    net_benefit: float = Field(..., description="Annual benefit minus cost ($)")
-    roi_percent: float = Field(..., description="Return on investment %")
-    payback_months: float = Field(..., description="Months to recoup investment")
+    net_benefit: float = Field(..., description="Year 1 net benefit (annual benefit - annual cost - implementation cost) ($)")
+    roi_percent: float = Field(..., description="Year 1 return on investment % (based on total Year 1 cost)")
+    payback_months: float = Field(..., description="Months to recoup Year 1 investment (includes implementation)")
     breakdown: TieredScenarioBreakdown
     capture_rates_applied: CaptureRates
     year1_benefit: float = Field(..., description="Year 1 benefit after implementation delay ($)")
     year1_cost: float = Field(..., description="Year 1 cost including implementation ($)")
     year1_net_benefit: float = Field(..., description="Year 1 net benefit ($)")
+    # Lifetime value fields
+    lifetime_benefit: float = Field(default=0, description="Total benefit over contract period ($)")
+    lifetime_cost: float = Field(default=0, description="Total cost over contract period including implementation ($)")
+    lifetime_net_benefit: float = Field(default=0, description="Net benefit over contract period ($)")
+    lifetime_roi_percent: float = Field(default=0, description="ROI over contract period (%)")
     notes: list[str] = Field(default_factory=list, description="Implementation timing and other notes")
 
 
