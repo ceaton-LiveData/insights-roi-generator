@@ -375,8 +375,13 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
 
       {/* Header */}
       <header className="export-header">
-        <h1>LiveData Insights ROI Summary</h1>
-        <p className="export-date">Generated: {new Date().toLocaleDateString()}</p>
+        <div className="export-header-brand">
+          <img src={liveDataLogo} alt="LiveData" className="export-header-logo" />
+          <div className="export-header-text">
+            <h1>ROI Summary</h1>
+            <p className="export-date">Generated: {new Date().toLocaleDateString()}</p>
+          </div>
+        </div>
       </header>
 
       {/* Facility Overview */}
@@ -890,11 +895,11 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
 
       {/* Footer */}
       <footer className="export-footer">
-        <p>LiveData Insights - Surgical Analytics Platform</p>
         <p className="export-disclaimer">
           ROI projections are based on industry benchmarks and facility-specific inputs.
           Actual results may vary based on implementation and adoption.
         </p>
+        <p className="export-copyright">&copy; {new Date().getFullYear()} LiveData. All rights reserved.</p>
       </footer>
     </div>
   )

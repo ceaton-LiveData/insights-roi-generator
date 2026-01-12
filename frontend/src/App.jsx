@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import liveDataLogo from './assets/LiveData-logo.png'
 import InputForm from './components/InputForm'
 import ROISummary from './components/ROISummary'
 import ROIGraph from './components/ROIGraph'
@@ -163,8 +164,13 @@ function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>LiveData Insights ROI Calculator</h1>
-        <p className="subtitle">Calculate the financial impact of OR efficiency improvements</p>
+        <div className="app-header-brand">
+          <img src={liveDataLogo} alt="LiveData" className="app-header-logo" />
+          <div className="app-header-text">
+            <h1>ROI Calculator</h1>
+            <p className="subtitle">Calculate the financial impact of OR efficiency improvements</p>
+          </div>
+        </div>
       </header>
 
       <main className={`app-main ${chatOpen ? 'chat-open' : ''}`}>
@@ -254,7 +260,7 @@ function App() {
       </main>
 
       <footer className="app-footer">
-        <p>LiveData Insights - $7,500/OR/year</p>
+        <p>&copy; {new Date().getFullYear()} LiveData. All rights reserved.</p>
       </footer>
 
       <ChatPanel
