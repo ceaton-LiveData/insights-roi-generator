@@ -13,6 +13,9 @@ export const TOOLTIPS = {
 
   // Implementation & Contract inputs
   implementation_cost: "One-time costs incurred in Year 1 for implementation, such as IT integration, training, change management, or consulting fees. Enter $0 if no additional implementation costs beyond the Insights subscription.",
+
+  // OR-Dashboard specific inputs
+  compliance_documentation_value_per_case: "Value per case from compliance documentation (Active Time Out). Combines two benefits: (1) TIME SAVINGS: Real-time documentation eliminates ~5 min/case of manual compliance logging. (2) RISK MITIGATION: Improved checklist compliance reduces Never Events. Default: $15/case ($5 time savings + $10 risk mitigation). Adjust based on your facility's documentation burden and risk profile.",
   reporting_hours_per_week: "Hours per week your team spends on manual OR reporting and analytics. Insights automates much of this work. Range: 5-20 hours typical.",
   reporting_hourly_cost: "Fully-loaded hourly cost of staff time spent on reporting. Internal staff: $35-55/hr. External consultants: $150-250/hr. Source: BLS Healthcare Data Analyst wages.",
   contract_length_years: "Length of the Insights contract in years. Used to calculate lifetime value of the investment.",
@@ -29,10 +32,10 @@ export const TOOLTIPS = {
   year_1_total_cost: "Total Year 1 investment: Annual subscription cost plus any one-time implementation costs. Years 2+ only incur the annual subscription cost.",
 
   // Breakdown tooltips
-  unlocked_capacity_revenue: "Revenue from additional cases made possible by improved block utilization. Only counts whole cases that fit in unlocked time. Assumes only 15% of unlocked time actually gets filled due to scheduling friction.",
-  cancellation_protection: "Revenue protected by reducing cancellations. Based on cases that would have cancelled but now proceed due to pattern visibility and process improvements.",
-  overtime_savings: "Cost savings from reduced overtime. Based on finishing closer to scheduled end times. Assumes only 15% of time saved translates to actual overtime reduction.",
-  reporting_cost_savings: "Cost savings from automated reporting. Insights replaces manual report building and data analysis. Assumes 50% of reporting time is captured (some manual work remains).",
+  unlocked_capacity_revenue: "Revenue from additional cases made possible by improved block utilization. Formula: Hours Unlocked × 15% Fill Rate ÷ 1.5 hr/case × Revenue per Case. Full value captured by Insights (governance-driven).",
+  cancellation_protection: "Revenue protected by reducing cancellations. Formula: Cancellations Avoided × Revenue per Case × 45% Capture Rate. Insights shows patterns but can't prevent same-day cancellations (Day-of Boards captures 95%).",
+  overtime_savings: "Cost savings from reduced overtime. Formula: Minutes Saved × OR Cost/Min × 15% Overtime Capture × 40% Insights Capture. Insights enables accountability but has limited real-time impact (Day-of Boards captures 85-90%).",
+  reporting_cost_savings: "Cost savings from automated reporting. Formula: Reporting Hours/Week × 52 × Hourly Cost × 50%. Insights automates most report building (full capture).",
 
   // Lifetime value tooltips
   lifetime_benefit: "Total projected benefit over the full contract term. Year 1 at full value, subsequent years at the benefit retention rate.",
@@ -52,42 +55,43 @@ export const BENCHMARK_SOURCES = {
   or_cost_per_minute: {
     range: "$36-62/min",
     sources: [
-      { name: "JAMA Surgery", year: 2018, detail: "California hospital financial data, mean $36-37/min" },
-      { name: "Journal of Orthopaedic Business", year: 2022, detail: "Literature review mean $46.04/min" }
+      { name: "JAMA Surgery", year: 2018, detail: "California hospital financial data, mean $36-37/min", url: "https://jamanetwork.com/journals/jamasurgery/fullarticle/2673385" },
+      { name: "Journal of Orthopaedic Business", year: 2022, detail: "Literature review mean $46.04/min", url: "https://jorthobusiness.org/index.php/jorthobusiness/article/view/23" }
     ]
   },
   block_utilization: {
     target: "75-80%",
     sources: [
-      { name: "Surgical Directions", year: 2025, detail: "Industry benchmark for Pareto efficiency" },
-      { name: "Impact Advisors", year: 2025, detail: "Primary hour utilization benchmark" }
+      { name: "Surgical Directions", year: 2017, detail: "Industry benchmark for Pareto efficiency", url: "https://www.surgicaldirections.com/insights/whitepaper/2017/10/03/whats-the-capacity-of-my-or-how-can-i-maximize-block-utilization/" },
+      { name: "Impact Advisors", year: 2025, detail: "Primary hour utilization benchmark", url: "https://www.impact-advisors.com/article/surgical-block-utilization/" }
     ]
   },
   fcots: {
     target: "90%",
     sources: [
-      { name: "Plante Moran", year: 2023, detail: "High-performing organizations achieve 90%+" },
-      { name: "OR Benchmark Collaborative", year: 2012, detail: "90th percentile median: 88.3%" }
+      { name: "Plante Moran", year: 2023, detail: "High-performing organizations achieve 90%+", url: "https://www.plantemoran.com/explore-our-thinking/insight/2023/01/first-case-ontime-a-proven-strategy-to-improve-your-or-efficiency" },
+      { name: "OR Benchmark Collaborative", year: 2012, detail: "90th percentile median: 88.3%", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9448658/" }
     ]
   },
   turnover: {
     target: "20-25 min",
     sources: [
-      { name: "LeanTaaS", year: 2023, detail: "Best-in-class facilities" },
-      { name: "31-hospital benchmark study", year: 2022, detail: "Best performers <25 min" }
+      { name: "31-Hospital Study", year: 2016, detail: "Best performers average <25 min", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5256645/" },
+      { name: "Plante Moran", year: 2019, detail: "High-performers average 20 min or less", url: "https://www.plantemoran.com/explore-our-thinking/insight/2019/10/have-you-compared-your-operating-room-performance-to-industry-benchmarks" }
     ]
   },
   cancellation_rate: {
     target: "<5%",
     sources: [
-      { name: "OR Manager", year: 2023, detail: "Efficient OR standard" },
-      { name: "IISE Six Sigma study", year: 2022, detail: "National benchmark 7-8%" }
+      { name: "IISE Six Sigma Study", year: 2022, detail: "National benchmark 7-8%", url: "https://www.iise.org/SHS/Details.aspx?id=18724" },
+      { name: "Macario/Anesthesiology", year: 2006, detail: "<5% best-in-class, 5-10% average", url: "https://enhancehc.com/wp-content/uploads/2018/12/OR-Efficiency-and-Throughput-Presentation.pdf" }
     ]
   },
   revenue_per_case: {
     range: "$2,000-$6,400",
     sources: [
-      { name: "HST Pathways", year: 2024, detail: "Average net revenue varies significantly by specialty" }
+      { name: "HST Pathways", year: 2024, detail: "State of the Industry Report - varies by specialty", url: "https://www.hstpathways.com/resources/surgery-center-industry-report/" },
+      { name: "Becker's ASC", year: 2025, detail: "Orthopedics $6,419; Ophthalmology $1,634", url: "https://www.beckersasc.com/asc-transactions-and-valuation-issues/which-asc-specialty-has-the-highest-case-revenue/" }
     ]
   }
 };

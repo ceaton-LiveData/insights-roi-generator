@@ -53,7 +53,15 @@ function BenchmarkSources() {
                         </td>
                       </>
                     )}
-                    <td>{source.name} ({source.year})</td>
+                    <td>
+                      {source.url ? (
+                        <a href={source.url} target="_blank" rel="noopener noreferrer">
+                          {source.name} ({source.year})
+                        </a>
+                      ) : (
+                        `${source.name} (${source.year})`
+                      )}
+                    </td>
                     <td>{source.detail}</td>
                   </tr>
                 ))

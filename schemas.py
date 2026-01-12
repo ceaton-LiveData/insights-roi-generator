@@ -3,9 +3,37 @@ Pydantic models for ROI calculator input/output validation.
 """
 
 import warnings
+from enum import Enum
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
+
+
+# --- Product Tier Models ---
+
+class ProductTier(str, Enum):
+    """Valid product configurations for tiered ROI calculations."""
+    INSIGHTS_ONLY = "insights_only"
+    WITH_OR_DASHBOARD = "with_or_dashboard"
+    WITH_DAY_OF_BOARDS = "with_day_of_boards"
+
+
+class TierPricing(BaseModel):
+    """Pricing per OR per year for each product component."""
+    insights_per_or: float = Field(default=7500, description="Insights cost per OR per year ($)")
+    or_dashboard_per_or: float = Field(default=4500, description="OR-Dashboard cost per OR per year ($)")
+    day_of_boards_per_or: float = Field(default=3000, description="Day-of Boards cost per OR per year ($)")
+
+
+class CaptureRates(BaseModel):
+    """Capture rates for each value driver at a given product tier."""
+    block_utilization: float = Field(..., ge=0, le=1, description="Capture rate for block utilization value")
+    cancellation_reduction: float = Field(..., ge=0, le=1, description="Capture rate for cancellation reduction value")
+    fcots_improvement: float = Field(..., ge=0, le=1, description="Capture rate for FCOTS improvement value")
+    turnover_reduction: float = Field(..., ge=0, le=1, description="Capture rate for turnover reduction value")
+    reporting_automation: float = Field(..., ge=0, le=1, description="Capture rate for reporting automation value")
+    data_accuracy: float = Field(..., ge=0, le=1, description="Capture rate for data accuracy value")
+    surgical_safety: float = Field(default=0, ge=0, le=1, description="Capture rate for surgical safety value (Active Time Out)")
 
 
 # --- Input Model ---
@@ -43,6 +71,14 @@ class ROIInput(BaseModel):
     contract_length_years: int = Field(default=3, ge=1, le=10, description="Contract length in years")
     benefit_retention_pct: float = Field(default=80, ge=0, le=100, description="Percentage of Year 1 benefits retained in subsequent years")
     implementation_cost: float = Field(default=0, ge=0, description="One-time Year 1 implementation costs ($)")
+
+    # OR-Dashboard specific inputs
+    compliance_documentation_value_per_case: float | None = Field(
+        default=None,
+        ge=0,
+        le=50,
+        description="Value per case from compliance documentation (Active Time Out). Combines time savings from automated documentation + risk mitigation from improved checklist compliance. Default: $15/case if not specified."
+    )
 
     @field_validator("or_cost_per_minute")
     @classmethod
@@ -83,6 +119,7 @@ class ScenarioBreakdown(BaseModel):
     cancellation_protection: float = Field(..., description="Protected revenue from reduced cancellations ($)")
     overtime_savings: float = Field(..., description="Savings from reduced overtime ($)")
     reporting_cost_savings: float = Field(default=0, description="Savings from reduced manual reporting ($)")
+    data_accuracy: float = Field(default=0, description="Savings from automated timestamp capture ($)")
 
 
 class ScenarioDetail(BaseModel):
@@ -151,6 +188,7 @@ class CalculateResponse(BaseModel):
     scenarios: dict[Literal["conservative", "realistic", "optimistic"], ScenarioResult]
     inputs_used: dict = Field(..., description="Echo of key input values")
     benchmarks_used: dict = Field(..., description="Benchmark values applied")
+    tiered_results: "TieredROIResult | None" = Field(default=None, description="Tiered product comparison if requested")
 
 
 class AgentTokenUsage(BaseModel):
@@ -180,3 +218,51 @@ class AnalyzeResponse(BaseModel):
     narrative: str = Field(..., description="Customer-facing summary")
     talking_points: list[str] = Field(..., description="Sales talking points")
     token_usage: TokenUsage
+
+
+# --- Tiered Product Models ---
+
+class TieredScenarioBreakdown(BaseModel):
+    """Breakdown of benefit sources for a tier, showing base and captured values."""
+    unlocked_capacity_revenue: float = Field(..., description="Captured revenue from unlocked capacity ($)")
+    cancellation_protection: float = Field(..., description="Captured revenue from reduced cancellations ($)")
+    overtime_savings: float = Field(..., description="Captured savings from reduced overtime ($)")
+    reporting_cost_savings: float = Field(default=0, description="Captured savings from reduced manual reporting ($)")
+    data_accuracy: float = Field(default=0, description="Captured savings from automated timestamp capture ($)")
+    surgical_safety: float = Field(default=0, description="Compliance documentation value from Active Time Out: time savings + risk mitigation ($)")
+
+
+class TieredScenarioResult(BaseModel):
+    """Results for one product tier within a scenario."""
+    tier: ProductTier
+    tier_label: str = Field(..., description="Human-readable tier name")
+    annual_benefit: float = Field(..., description="Total annual benefit after capture rates ($)")
+    annual_cost: float = Field(..., description="Annual product cost for this tier ($)")
+    net_benefit: float = Field(..., description="Year 1 net benefit (annual benefit - annual cost - implementation cost) ($)")
+    roi_percent: float = Field(..., description="Year 1 return on investment % (based on total Year 1 cost)")
+    payback_months: float = Field(..., description="Months to recoup Year 1 investment (includes implementation)")
+    breakdown: TieredScenarioBreakdown
+    capture_rates_applied: CaptureRates
+    year1_benefit: float = Field(..., description="Year 1 benefit after implementation delay ($)")
+    year1_cost: float = Field(..., description="Year 1 cost including implementation ($)")
+    year1_net_benefit: float = Field(..., description="Year 1 net benefit ($)")
+    # Lifetime value fields
+    lifetime_benefit: float = Field(default=0, description="Total benefit over contract period ($)")
+    lifetime_cost: float = Field(default=0, description="Total cost over contract period including implementation ($)")
+    lifetime_net_benefit: float = Field(default=0, description="Net benefit over contract period ($)")
+    lifetime_roi_percent: float = Field(default=0, description="ROI over contract period (%)")
+    notes: list[str] = Field(default_factory=list, description="Implementation timing and other notes")
+
+
+class TieredComparison(BaseModel):
+    """Comparison across all product tiers for a single scenario."""
+    scenario_name: Literal["conservative", "realistic", "optimistic"]
+    tiers: dict[str, TieredScenarioResult] = Field(..., description="Results by tier (insights_only, with_or_dashboard, with_day_of_boards)")
+    incremental_value: dict[str, dict] = Field(..., description="Incremental value of each add-on product")
+
+
+class TieredROIResult(BaseModel):
+    """Full tiered ROI results across all scenarios."""
+    scenarios: dict[Literal["conservative", "realistic", "optimistic"], TieredComparison]
+    pricing: TierPricing
+    summary: dict = Field(..., description="Summary stats across tiers")

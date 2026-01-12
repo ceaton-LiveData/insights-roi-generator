@@ -20,51 +20,70 @@ function ROIGraph({ results, contractYears, benefitRetentionPct, implementationC
   const retentionRate = benefitRetentionPct / 100
 
   // Helper to calculate cumulative net benefit at any point in time (in months)
-  // Implementation cost is a one-time Year 1 cost
-  const getCumulativeNetAtMonths = (scenario, months) => {
-    const years = months / 12
-    if (years <= 0) return 0
+  // Graph starts at negative (full Year 1 cost + implementation) then benefits accrue
+  // Benefits have a 45-day delay before they start accruing
+  const BENEFIT_DELAY_DAYS = 45
+  const BENEFIT_DELAY_MONTHS = BENEFIT_DELAY_DAYS / 30
 
-    // Year 1: linear accumulation (implementation cost applied proportionally)
-    if (years <= 1) {
-      const benefit = scenario.annual_benefit * years
-      const cost = scenario.annual_cost * years
-      // Implementation cost is incurred upfront, so apply it proportionally in Year 1
-      const implCost = implementationCost * years
-      return benefit - cost - implCost
+  const getCumulativeNetAtMonths = (scenario, months) => {
+    // At month 0 (start): full upfront investment (Year 1 cost + implementation)
+    const upfrontInvestment = scenario.annual_cost + implementationCost
+
+    if (months <= 0) {
+      return -upfrontInvestment
     }
 
-    // After Year 1: Year 1 full + subsequent years at retention rate
-    // Full implementation cost only in Year 1
-    const year1Net = scenario.annual_benefit - scenario.annual_cost - implementationCost
-    const additionalYears = years - 1
+    // Benefits start accruing after the delay period
+    const effectiveBenefitMonths = Math.max(0, months - BENEFIT_DELAY_MONTHS)
+
+    // Year 1: linear benefit accumulation after delay, costs already paid upfront
+    if (months <= 12) {
+      const benefit = scenario.annual_benefit * (effectiveBenefitMonths / 12)
+      return benefit - upfrontInvestment
+    }
+
+    // After Year 1: Year 1 benefit (minus delay) + subsequent years at retention rate
+    const year1Benefit = scenario.annual_benefit * ((12 - BENEFIT_DELAY_MONTHS) / 12)
+    const additionalYears = (months - 12) / 12
     const additionalBenefit = scenario.annual_benefit * retentionRate * additionalYears
     const additionalCost = scenario.annual_cost * additionalYears
-    return year1Net + additionalBenefit - additionalCost
+
+    return year1Benefit - upfrontInvestment + additionalBenefit - additionalCost
   }
 
   // Calculate break-even point in months for a scenario
+  // Break-even is when cumulative net benefit crosses from negative to positive
   const calculateBreakEven = (scenario) => {
-    // Year 1 total cost includes implementation
-    const year1TotalCost = scenario.annual_cost + implementationCost
+    const upfrontInvestment = scenario.annual_cost + implementationCost
+    const monthlyBenefit = scenario.annual_benefit / 12
 
-    // Check if break-even happens in Year 1 (linear accumulation)
-    const year1Net = scenario.annual_benefit - year1TotalCost
-    if (year1Net > 0) {
-      // Break-even in Year 1
-      const monthsToBreakEven = (year1TotalCost / scenario.annual_benefit) * 12
+    // Benefits start after delay, need to accumulate enough to cover upfront investment
+    // After delay: benefits accrue at monthly rate
+    // Break-even when: monthlyBenefit * (months - delay) = upfrontInvestment
+
+    const monthsToBreakEven = BENEFIT_DELAY_MONTHS + (upfrontInvestment / monthlyBenefit)
+
+    // Check if break-even happens within Year 1
+    if (monthsToBreakEven <= 12) {
       return monthsToBreakEven
     }
 
-    // Check subsequent years
+    // Check subsequent years with retention rate
+    const year1Benefit = scenario.annual_benefit * ((12 - BENEFIT_DELAY_MONTHS) / 12)
+    const year1Deficit = upfrontInvestment - year1Benefit
+
+    if (year1Deficit <= 0) {
+      // Already broke even in Year 1
+      return monthsToBreakEven
+    }
+
     const annualNetAfterYear1 = (scenario.annual_benefit * retentionRate) - scenario.annual_cost
     if (annualNetAfterYear1 <= 0) {
       // Never breaks even if annual net is negative or zero
       return null
     }
 
-    // Linear search to find break-even after Year 1
-    const year1Deficit = year1TotalCost - scenario.annual_benefit
+    // Calculate months after Year 1 needed to cover remaining deficit
     const monthsAfterYear1 = (year1Deficit / annualNetAfterYear1) * 12
     return 12 + monthsAfterYear1
   }
@@ -75,24 +94,6 @@ function ROIGraph({ results, contractYears, benefitRetentionPct, implementationC
     optimistic: calculateBreakEven(optimistic),
   }
 
-  // Calculate cumulative missed opportunity (what they lose by NOT using Insights)
-  // This is the realistic benefit they would have gained, shown as a negative
-  const getMissedOpportunityAtMonths = (months) => {
-    const years = months / 12
-    if (years <= 0) return 0
-
-    // Year 1: linear accumulation of missed benefit
-    if (years <= 1) {
-      return -Math.round(realistic.annual_benefit * years)
-    }
-
-    // After Year 1: Year 1 full + subsequent years at retention rate
-    const year1Missed = realistic.annual_benefit
-    const additionalYears = years - 1
-    const additionalMissed = realistic.annual_benefit * retentionRate * additionalYears
-    return -Math.round(year1Missed + additionalMissed)
-  }
-
   // Build data for each year
   const data = []
   for (let year = 0; year <= contractYears; year++) {
@@ -101,7 +102,6 @@ function ROIGraph({ results, contractYears, benefitRetentionPct, implementationC
       conservative: Math.round(getCumulativeNetAtMonths(conservative, year * 12)),
       realistic: Math.round(getCumulativeNetAtMonths(realistic, year * 12)),
       optimistic: Math.round(getCumulativeNetAtMonths(optimistic, year * 12)),
-      statusQuo: getMissedOpportunityAtMonths(year * 12),
     })
   }
 
@@ -177,16 +177,6 @@ function ROIGraph({ results, contractYears, benefitRetentionPct, implementationC
                 <ReferenceLine y={0} stroke="#999" strokeDasharray="5 5" />
                 <Line
                   type="monotone"
-                  dataKey="statusQuo"
-                  name="Without Insights"
-                  stroke="#dc2626"
-                  strokeWidth={2}
-                  strokeDasharray="8 4"
-                  dot={false}
-                  activeDot={{ r: 5 }}
-                />
-                <Line
-                  type="monotone"
                   dataKey="conservative"
                   name="Conservative"
                   stroke="#6b7280"
@@ -236,9 +226,9 @@ function ROIGraph({ results, contractYears, benefitRetentionPct, implementationC
             </div>
           </div>
           <p className="graph-note">
-            Cumulative net benefit over {contractYears}-year contract.
-            Year 1 shows full improvement; subsequent years assume {benefitRetentionPct}% benefit retention.
-            The red dashed line shows the opportunity cost of not implementing Insights.
+            Graph starts at negative (Year 1 cost{implementationCost > 0 ? ' + implementation' : ''}) as upfront investment.
+            Benefits begin accruing after ~45-day implementation period.
+            Subsequent years assume {benefitRetentionPct}% benefit retention.
           </p>
         </div>
       )}
