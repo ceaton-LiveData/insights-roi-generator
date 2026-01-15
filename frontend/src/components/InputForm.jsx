@@ -6,6 +6,7 @@ function InputForm({ inputs, onChange, onCalculate, onAnalyze, loading }) {
   const [showReporting, setShowReporting] = useState(true)
   const [showImplementation, setShowImplementation] = useState(false)
   const [showOrDashboard, setShowOrDashboard] = useState(false)
+  const [showPricing, setShowPricing] = useState(false)
 
   const handleChange = (field) => (e) => {
     const value = e.target.type === 'number' ? parseFloat(e.target.value) || 0 : e.target.value
@@ -270,6 +271,60 @@ function InputForm({ inputs, onChange, onCalculate, onAnalyze, loading }) {
               placeholder="15 (default)"
               min="0"
               max="50"
+            />
+          </div>
+        </div>
+      )}
+
+      <h2
+        className="section-title collapsible"
+        onClick={() => setShowPricing(!showPricing)}
+      >
+        <span className={`collapse-icon ${showPricing ? 'expanded' : ''}`}>▶</span>
+        Tier Pricing
+      </h2>
+
+      {showPricing && (
+        <div className="form-grid">
+          <div className="form-group">
+            <label>
+              Insights ($/OR/year)
+              <Tooltip text={TOOLTIPS.insights_price_per_or} />
+            </label>
+            <input
+              type="number"
+              value={inputs.insights_price_per_or}
+              onChange={handleChange('insights_price_per_or')}
+              min="0"
+              step="500"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>
+              OR-Dashboard Add-on ($/OR/year)
+              <Tooltip text={TOOLTIPS.or_dashboard_price_per_or} />
+            </label>
+            <input
+              type="number"
+              value={inputs.or_dashboard_price_per_or}
+              onChange={handleChange('or_dashboard_price_per_or')}
+              min="0"
+              step="500"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>
+              Day-of Boards Add-on ($/OR/year)
+              <Tooltip text={TOOLTIPS.day_of_boards_price_per_or} />
+            </label>
+            <input
+              type="number"
+              value={inputs.day_of_boards_price_per_or}
+              onChange={handleChange('day_of_boards_price_per_or')}
+              min="0"
+              step="500"
             />
           </div>
         </div>

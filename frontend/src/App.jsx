@@ -13,6 +13,7 @@ import TieredComparison from './components/TieredComparison'
 import ExportModal from './components/ExportModal'
 import ExportView from './components/ExportView'
 import AdminDashboard from './components/AdminDashboard'
+import ValueOpportunityExplorer from './components/ValueOpportunityExplorer'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
 
@@ -38,6 +39,10 @@ const DEFAULT_INPUTS = {
   implementation_cost: 0,
   // OR-Dashboard specific (for tiered comparison)
   compliance_documentation_value_per_case: null,  // Default $15/case if null
+  // Tier pricing (adjustable by sales)
+  insights_price_per_or: 7500,
+  or_dashboard_price_per_or: 4500,
+  day_of_boards_price_per_or: 3000,
 }
 
 // Generate or retrieve session ID for usage tracking
@@ -257,6 +262,10 @@ function App() {
                 implementationCost={inputs.implementation_cost}
               />
             </section>
+
+            <section className="value-explorer-section">
+              <ValueOpportunityExplorer inputs={inputs} />
+            </section>
           </>
         )}
 
@@ -295,6 +304,7 @@ function App() {
         isOpen={exportModalOpen}
         onClose={() => setExportModalOpen(false)}
         onExport={handleExport}
+        pricing={results?.tiered_results?.pricing}
       />
     </div>
   )

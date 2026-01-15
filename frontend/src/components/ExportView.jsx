@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import liveDataLogo from '../assets/LiveData-logo.png'
 
 const TIER_LABELS = {
@@ -12,10 +13,17 @@ const TIER_COLORS = {
   with_day_of_boards: '#f0932b',
 }
 
-const TIER_PRICES = {
-  insights_only: '$7,500/OR/year',
-  with_or_dashboard: '$12,000/OR/year',
-  with_day_of_boards: '$15,000/OR/year',
+// Build dynamic tier prices from API pricing
+function buildTierPrices(pricing) {
+  const insightsPrice = pricing?.insights_per_or || 7500
+  const orDashboardPrice = pricing?.or_dashboard_per_or || 4500
+  const dayOfBoardsPrice = pricing?.day_of_boards_per_or || 3000
+
+  return {
+    insights_only: `$${insightsPrice.toLocaleString()}/OR/year`,
+    with_or_dashboard: `$${(insightsPrice + orDashboardPrice).toLocaleString()}/OR/year`,
+    with_day_of_boards: `$${(insightsPrice + orDashboardPrice + dayOfBoardsPrice).toLocaleString()}/OR/year`,
+  }
 }
 
 const BENEFIT_LABELS = {
@@ -135,6 +143,10 @@ function renderPitchMarkdown(text) {
 }
 
 function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportFormat = 'full', onClose }) {
+  // Build dynamic tier prices from API results
+  const pricing = results?.tiered_results?.pricing
+  const TIER_PRICES = useMemo(() => buildTierPrices(pricing), [pricing])
+
   if (!results) return null
 
   const formatCurrency = (value) => {
@@ -215,6 +227,7 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
         <header className="bs-header">
           <div className="bs-brand">
             <img src={liveDataLogo} alt="LiveData" className="bs-logo-img" />
+            <h1 className="bs-title">Operational Impact Projection</h1>
           </div>
           <div className="bs-header-right">
             <div className="bs-facility-badge">
@@ -378,7 +391,7 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
         <div className="export-header-brand">
           <img src={liveDataLogo} alt="LiveData" className="export-header-logo" />
           <div className="export-header-text">
-            <h1>ROI Summary</h1>
+            <h1>Operational Impact Projection</h1>
             <p className="export-date">Generated: {new Date().toLocaleDateString()}</p>
           </div>
         </div>
@@ -550,49 +563,41 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
         </section>
       )}
 
-      {/* Benefit Breakdown Table */}
-      {realisticTiers && (
+      {/* Benefit Breakdown Table - Shows only selected tier */}
+      {realisticTiers && highlightedData && (
         <section className="export-section">
-          <h2>Annual Benefit by Category</h2>
-          <table className="export-comparison-table">
+          <h2>Annual Benefit by Category ({TIER_LABELS[highlightedTier]})</h2>
+          <table className="export-comparison-table export-single-tier">
             <thead>
               <tr>
                 <th>Value Category</th>
-                {['insights_only', 'with_or_dashboard', 'with_day_of_boards'].map((tierKey) => (
-                  <th
-                    key={tierKey}
-                    className={tierKey === highlightedTier ? 'highlighted-column' : ''}
-                    style={tierKey === highlightedTier ? { backgroundColor: `${TIER_COLORS[tierKey]}20` } : {}}
-                  >
-                    {TIER_LABELS[tierKey]}
-                  </th>
-                ))}
+                <th
+                  className="highlighted-column"
+                  style={{ backgroundColor: `${TIER_COLORS[highlightedTier]}20` }}
+                >
+                  Annual Value
+                </th>
               </tr>
             </thead>
             <tbody>
-              {Object.entries(BENEFIT_LABELS).map(([key, label]) => (
-                <tr key={key}>
-                  <td>{label}</td>
-                  {['insights_only', 'with_or_dashboard', 'with_day_of_boards'].map((tierKey) => (
-                    <td
-                      key={tierKey}
-                      className={`positive ${tierKey === highlightedTier ? 'highlighted-column' : ''}`}
-                    >
-                      {formatCurrency(realisticTiers[tierKey]?.breakdown?.[key] || 0)}
+              {Object.entries(BENEFIT_LABELS).map(([key, label]) => {
+                const value = highlightedData?.breakdown?.[key] || 0
+                // Only show rows with non-zero values
+                if (value === 0) return null
+                return (
+                  <tr key={key}>
+                    <td>{label}</td>
+                    <td className="positive highlighted-column">
+                      {formatCurrency(value)}
                     </td>
-                  ))}
-                </tr>
-              ))}
+                  </tr>
+                )
+              })}
               <tr className="total-row">
                 <td><strong>Total Annual Benefit</strong></td>
-                {['insights_only', 'with_or_dashboard', 'with_day_of_boards'].map((tierKey) => (
-                  <td
-                    key={tierKey}
-                    className={`positive ${tierKey === highlightedTier ? 'highlighted-column' : ''}`}
-                  >
-                    <strong>{formatCurrency(realisticTiers[tierKey]?.annual_benefit || 0)}</strong>
-                  </td>
-                ))}
+                <td className="positive highlighted-column">
+                  <strong>{formatCurrency(highlightedData?.annual_benefit || 0)}</strong>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -656,28 +661,47 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
               <thead>
                 <tr>
                   <th>Improvement Area</th>
-                  <th>Expected Gain</th>
+                  <th>Assumption</th>
+                  <th>Your Impact</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td>Block Utilization</td>
-                  <td>+4 percentage points</td>
+                  <td>+{realisticScenario?.assumptions?.block_utilization_improvement_pp_applied?.toFixed(1) || 4} pp</td>
+                  <td className="your-impact-value">
+                    {formatCurrency(highlightedData?.breakdown?.unlocked_capacity_revenue || 0)}
+                  </td>
                 </tr>
                 <tr>
                   <td>Cancellation Reduction</td>
-                  <td>25% of current rate</td>
+                  <td>{realisticScenario?.assumptions?.cancellation_rate_reduction_pct_applied?.toFixed(0) || 25}% of rate</td>
+                  <td className="your-impact-value">
+                    {formatCurrency(highlightedData?.breakdown?.cancellation_protection || 0)}
+                  </td>
                 </tr>
                 <tr>
                   <td>FCOTS / Turnover</td>
-                  <td>+2pp / -2 min</td>
+                  <td>+{realisticScenario?.assumptions?.fcots_improvement_pp_applied?.toFixed(1) || 2} pp / -{realisticScenario?.assumptions?.turnover_reduction_min_applied?.toFixed(1) || 2} min</td>
+                  <td className="your-impact-value">
+                    {formatCurrency(highlightedData?.breakdown?.overtime_savings || 0)}
+                  </td>
+                </tr>
+                <tr>
+                  <td>Reporting Efficiency</td>
+                  <td>—</td>
+                  <td className="your-impact-value">
+                    {formatCurrency(highlightedData?.breakdown?.reporting_cost_savings || 0)}
+                  </td>
                 </tr>
                 <tr>
                   <td>Time to Full Value</td>
-                  <td>9 months</td>
+                  <td>{realisticScenario?.assumptions?.timeline_months || 9} months</td>
+                  <td className="your-impact-value">—</td>
                 </tr>
               </tbody>
             </table>
+            <p className="pp-footnote">* pp = percentage points (absolute change in percentage)</p>
           </div>
         </div>
         <div className="benchmark-sources-detailed">

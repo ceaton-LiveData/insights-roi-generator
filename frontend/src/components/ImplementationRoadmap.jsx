@@ -1,12 +1,11 @@
 import { useState, useMemo } from 'react'
 
-// Product tier options
-const PRODUCT_TIERS = {
+// Product tier base info (prices computed dynamically)
+const PRODUCT_TIERS_BASE = {
   insights_only: {
     key: 'insights_only',
     label: 'Insights Only',
     shortLabel: 'Insights',
-    price: '$7,500/OR/year',
     implementationDays: 45,
     description: 'Retrospective analytics & governance dashboards',
   },
@@ -14,7 +13,6 @@ const PRODUCT_TIERS = {
     key: 'with_or_dashboard',
     label: 'Insights + OR-Dashboard',
     shortLabel: '+Dashboard',
-    price: '$12,000/OR/year',
     implementationDays: 90,
     description: 'Add real-time in-room displays and automated timestamps',
   },
@@ -22,10 +20,33 @@ const PRODUCT_TIERS = {
     key: 'with_day_of_boards',
     label: 'Insights + OR-Dashboard + Day-of Boards',
     shortLabel: '+Boards',
-    price: '$15,000/OR/year',
     implementationDays: 90,
     description: 'Add PreOp, Schedule, and Family coordination boards',
   },
+}
+
+// Build tier info with dynamic pricing from API results or inputs
+function buildProductTiers(pricing) {
+  const insightsPrice = pricing?.insights_per_or || 7500
+  const orDashboardPrice = pricing?.or_dashboard_per_or || 4500
+  const dayOfBoardsPrice = pricing?.day_of_boards_per_or || 3000
+
+  const formatPrice = (price) => `$${price.toLocaleString()}/OR/year`
+
+  return {
+    insights_only: {
+      ...PRODUCT_TIERS_BASE.insights_only,
+      price: formatPrice(insightsPrice),
+    },
+    with_or_dashboard: {
+      ...PRODUCT_TIERS_BASE.with_or_dashboard,
+      price: formatPrice(insightsPrice + orDashboardPrice),
+    },
+    with_day_of_boards: {
+      ...PRODUCT_TIERS_BASE.with_day_of_boards,
+      price: formatPrice(insightsPrice + orDashboardPrice + dayOfBoardsPrice),
+    },
+  }
 }
 
 // Industry benchmarks for comparison
@@ -262,10 +283,10 @@ function formatCurrency(value) {
 }
 
 // Generate dynamic phases based on facility analysis and selected tier
-function generateDynamicPhases(inputs, results, analysis, selectedTier = 'insights_only') {
+function generateDynamicPhases(inputs, results, analysis, selectedTier = 'insights_only', productTiers) {
   const { priorities, profile, edgeCases } = analysis
   const isGovernanceFocused = profile === 'governance-focused'
-  const tierInfo = PRODUCT_TIERS[selectedTier]
+  const tierInfo = productTiers[selectedTier]
   const hasOrDashboard = selectedTier !== 'insights_only'
   const hasDayOfBoards = selectedTier === 'with_day_of_boards'
 
@@ -671,11 +692,15 @@ function ImplementationRoadmap({ isOpen, onClose, currentInputs, currentResults 
   const [showDashboardDetail, setShowDashboardDetail] = useState(null)
   const [selectedTier, setSelectedTier] = useState('insights_only')
 
+  // Build product tiers with dynamic pricing from API results
+  const pricing = currentResults?.tiered_results?.pricing
+  const PRODUCT_TIERS = useMemo(() => buildProductTiers(pricing), [pricing])
+
   // Analyze facility and generate dynamic phases
   const analysis = useMemo(() => analyzeFacility(currentInputs), [currentInputs])
   const phases = useMemo(
-    () => generateDynamicPhases(currentInputs, currentResults, analysis, selectedTier),
-    [currentInputs, currentResults, analysis, selectedTier]
+    () => generateDynamicPhases(currentInputs, currentResults, analysis, selectedTier, PRODUCT_TIERS),
+    [currentInputs, currentResults, analysis, selectedTier, PRODUCT_TIERS]
   )
 
   if (!isOpen) return null
@@ -817,34 +842,68 @@ function ImplementationRoadmap({ isOpen, onClose, currentInputs, currentResults 
                 {expandedPhase === phase.phase && (
                   <div className="phase-details">
                     <div className="phase-dashboards">
-                      <h4>Insights Dashboards</h4>
-                      {phase.dashboards.map((dashboard, i) => (
-                        <div
-                          key={i}
-                          className={`dashboard-item ${dashboard.isPriority ? 'priority' : ''}`}
-                          onClick={(e) => handleDashboardClick(e, `${phase.phase}-${i}`)}
-                        >
-                          <div className="dashboard-header">
-                            <span className="dashboard-name">
-                              {dashboard.isPriority && <span className="priority-indicator">★</span>}
-                              {dashboard.name}
-                            </span>
-                            {dashboard.potentialValue && (
-                              <span className="dashboard-value">{dashboard.potentialValue}/yr</span>
+                      {/* Group dashboards by tier */}
+                      {(() => {
+                        const insightsDashboards = phase.dashboards.filter(d => !d.tier)
+                        const orDashboardItems = phase.dashboards.filter(d => d.tier === 'or_dashboard')
+                        const dayOfBoardsItems = phase.dashboards.filter(d => d.tier === 'day_of_boards')
+
+                        const renderDashboard = (dashboard, i, tierPrefix = '') => (
+                          <div
+                            key={`${tierPrefix}${i}`}
+                            className={`dashboard-item ${dashboard.isPriority ? 'priority' : ''}`}
+                            onClick={(e) => handleDashboardClick(e, `${phase.phase}-${tierPrefix}${i}`)}
+                          >
+                            <div className="dashboard-header">
+                              <span className="dashboard-name">
+                                {dashboard.isPriority && <span className="priority-indicator">★</span>}
+                                {dashboard.name}
+                              </span>
+                              {dashboard.potentialValue && (
+                                <span className="dashboard-value">{dashboard.potentialValue}/yr</span>
+                              )}
+                            </div>
+                            <span className="dashboard-action">{dashboard.action}</span>
+
+                            {/* Dashboard detail panel */}
+                            {showDashboardDetail === `${phase.phase}-${tierPrefix}${i}` && (
+                              <div className="dashboard-detail">
+                                <p className="dashboard-insights-value">
+                                  <strong>How LiveData Helps:</strong> {dashboard.insightsValue}
+                                </p>
+                              </div>
                             )}
                           </div>
-                          <span className="dashboard-action">{dashboard.action}</span>
+                        )
 
-                          {/* Dashboard detail panel */}
-                          {showDashboardDetail === `${phase.phase}-${i}` && (
-                            <div className="dashboard-detail">
-                              <p className="dashboard-insights-value">
-                                <strong>How Insights Helps:</strong> {dashboard.insightsValue}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      ))}
+                        return (
+                          <>
+                            {/* Insights section */}
+                            {insightsDashboards.length > 0 && (
+                              <>
+                                <h4 className="product-tier-header insights">Insights</h4>
+                                {insightsDashboards.map((d, i) => renderDashboard(d, i, 'insights-'))}
+                              </>
+                            )}
+
+                            {/* OR-Dashboard section */}
+                            {orDashboardItems.length > 0 && (
+                              <>
+                                <h4 className="product-tier-header or-dashboard">OR-Dashboard</h4>
+                                {orDashboardItems.map((d, i) => renderDashboard(d, i, 'ord-'))}
+                              </>
+                            )}
+
+                            {/* Day-of Boards section */}
+                            {dayOfBoardsItems.length > 0 && (
+                              <>
+                                <h4 className="product-tier-header day-of-boards">Day-of Boards</h4>
+                                {dayOfBoardsItems.map((d, i) => renderDashboard(d, i, 'dob-'))}
+                              </>
+                            )}
+                          </>
+                        )
+                      })()}
                     </div>
 
                     <div className="phase-outcomes">

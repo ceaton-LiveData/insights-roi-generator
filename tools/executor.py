@@ -257,8 +257,8 @@ def _explain_assumption(tool_input: dict) -> dict:
         "overtime_capture_rate": {
             "assumption": "Overtime Capture Rate",
             "value": f"{int(ASSUMPTIONS['overtime_capture_rate']*100)}%",
-            "explanation": "Time saved from FCOTS and turnover improvements doesn't all translate to overtime savings. Only 15% of saved minutes actually reduce paid overtime, as most efficiencies just provide buffer rather than eliminating scheduled overtime.",
-            "why_conservative": "We don't assume all efficiency gains directly reduce labor costs."
+            "explanation": "Time saved from FCOTS and turnover improvements rarely translates to actual overtime reduction. Most time savings just mean finishing earlier within the scheduled block, not eliminating paid overtime. Only about 10% of saved minutes actually reduce OT costs.",
+            "why_conservative": "Reality check: days ending earlier within scheduled time isn't the same as reducing overtime labor costs."
         },
         "block_utilization_impact": {
             "assumption": "Block Utilization as Primary Driver",

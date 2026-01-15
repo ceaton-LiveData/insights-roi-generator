@@ -129,6 +129,12 @@ function TieredComparison({ tieredResults, scenario = 'realistic' }) {
 
   const tiers = scenarioData.tiers
   const incremental = scenarioData.incremental_value
+  const pricing = tieredResults.pricing || {}
+
+  // Get dynamic pricing from API results
+  const insightsPrice = pricing.insights_per_or || 7500
+  const orDashboardPrice = pricing.or_dashboard_per_or || 4500
+  const dayOfBoardsPrice = pricing.day_of_boards_per_or || 3000
 
   // Short labels for hero cards
   const TIER_SHORT_LABELS = {
@@ -137,10 +143,11 @@ function TieredComparison({ tieredResults, scenario = 'realistic' }) {
     with_day_of_boards: '+ Day-of Boards',
   }
 
+  // Build dynamic tier prices
   const TIER_PRICES = {
-    insights_only: '$7,500/OR',
-    with_or_dashboard: '$12,000/OR',
-    with_day_of_boards: '$15,000/OR',
+    insights_only: `$${insightsPrice.toLocaleString()}/OR`,
+    with_or_dashboard: `$${(insightsPrice + orDashboardPrice).toLocaleString()}/OR`,
+    with_day_of_boards: `$${(insightsPrice + orDashboardPrice + dayOfBoardsPrice).toLocaleString()}/OR`,
   }
 
   return (
@@ -477,7 +484,7 @@ function TieredComparison({ tieredResults, scenario = 'realistic' }) {
                     <span className="product-card-name">{PRODUCT_DESCRIPTIONS.insights.name}</span>
                     <span className="product-card-tagline">{PRODUCT_DESCRIPTIONS.insights.tagline}</span>
                   </div>
-                  <div className="product-card-price">$7,500<span>/OR/yr</span></div>
+                  <div className="product-card-price">${insightsPrice.toLocaleString()}<span>/OR/yr</span></div>
                 </div>
                 <div className="product-card-body">
                   <div className="product-card-drivers">
@@ -509,7 +516,7 @@ function TieredComparison({ tieredResults, scenario = 'realistic' }) {
                     <span className="product-card-name">{PRODUCT_DESCRIPTIONS.orDashboard.name}</span>
                     <span className="product-card-tagline">{PRODUCT_DESCRIPTIONS.orDashboard.tagline}</span>
                   </div>
-                  <div className="product-card-price">+$4,500<span>/OR/yr</span></div>
+                  <div className="product-card-price">+${orDashboardPrice.toLocaleString()}<span>/OR/yr</span></div>
                 </div>
                 <div className="product-card-body">
                   <div className="product-card-drivers">
@@ -541,7 +548,7 @@ function TieredComparison({ tieredResults, scenario = 'realistic' }) {
                     <span className="product-card-name">{PRODUCT_DESCRIPTIONS.dayOfBoards.name}</span>
                     <span className="product-card-tagline">{PRODUCT_DESCRIPTIONS.dayOfBoards.tagline}</span>
                   </div>
-                  <div className="product-card-price">+$3,000<span>/OR/yr</span></div>
+                  <div className="product-card-price">+${dayOfBoardsPrice.toLocaleString()}<span>/OR/yr</span></div>
                 </div>
                 <div className="product-card-body">
                   <div className="product-card-drivers">

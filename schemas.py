@@ -51,7 +51,7 @@ class ROIInput(BaseModel):
     # Financial inputs
     or_cost_per_minute: float = Field(..., gt=0, description="OR cost per minute ($)")
     revenue_per_case: float = Field(..., gt=0, description="Revenue per surgical case ($)")
-    overtime_capture_rate: float = Field(default=0.30, ge=0, le=1.0)
+    overtime_capture_rate: float = Field(default=0.10, ge=0, le=1.0)  # Reduced from 30% - most time savings don't reduce actual OT
     capacity_to_cases_conversion: float = Field(default=0.60, ge=0, le=1.0)
     use_contribution_margin: bool = Field(default=False)
     contribution_margin_pct: float | None = Field(default=None, ge=0, le=100)
@@ -79,6 +79,11 @@ class ROIInput(BaseModel):
         le=50,
         description="Value per case from compliance documentation (Active Time Out). Combines time savings from automated documentation + risk mitigation from improved checklist compliance. Default: $15/case if not specified."
     )
+
+    # Tier pricing (allows sales to adjust per-facility)
+    insights_price_per_or: float = Field(default=7500, ge=0, description="Insights cost per OR per year ($)")
+    or_dashboard_price_per_or: float = Field(default=4500, ge=0, description="OR-Dashboard add-on cost per OR per year ($)")
+    day_of_boards_price_per_or: float = Field(default=3000, ge=0, description="Day-of Boards add-on cost per OR per year ($)")
 
     @field_validator("or_cost_per_minute")
     @classmethod

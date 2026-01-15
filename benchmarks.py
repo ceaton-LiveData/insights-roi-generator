@@ -91,7 +91,7 @@ SCENARIOS = {
 ASSUMPTIONS = {
     "released_block_fill_rate": 0.15,       # Reduced - only 15% of unlocked time actually becomes cases
     "avg_case_duration_hours": 1.5,         # for calculating cases from unlocked hours
-    "overtime_capture_rate": 0.15,          # Conservative overtime capture
+    "overtime_capture_rate": 0.10,          # Very conservative - most time savings don't reduce actual OT
     "prime_time_hours_per_or": 8,           # standard prime time hours
 }
 

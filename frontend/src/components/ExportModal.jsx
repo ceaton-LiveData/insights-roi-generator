@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 
 const EXPORT_FORMATS = [
   {
@@ -13,33 +13,50 @@ const EXPORT_FORMATS = [
   },
 ]
 
-const TIER_OPTIONS = [
+// Base tier info (prices computed dynamically)
+const TIER_OPTIONS_BASE = [
   {
     key: 'insights_only',
     label: 'Insights Only',
-    price: '$7,500/OR',
     description: 'Retrospective analytics & governance',
     color: '#4a90a4',
   },
   {
     key: 'with_or_dashboard',
     label: 'Insights + OR-Dashboard',
-    price: '$12,000/OR',
     description: 'In-room visibility & surgical safety',
     color: '#6ab04c',
   },
   {
     key: 'with_day_of_boards',
     label: 'Insights + OR-Dashboard + Day-of Boards',
-    price: '$15,000/OR',
     description: 'Perioperative coordination & patient flow',
     color: '#f0932b',
   },
 ]
 
-function ExportModal({ isOpen, onClose, onExport }) {
+function ExportModal({ isOpen, onClose, onExport, pricing }) {
   const [selectedTier, setSelectedTier] = useState('insights_only')
   const [selectedFormat, setSelectedFormat] = useState('full')
+
+  // Build tier options with dynamic pricing
+  const tierOptions = useMemo(() => {
+    const insightsPrice = pricing?.insights_per_or || 7500
+    const orDashboardPrice = pricing?.or_dashboard_per_or || 4500
+    const dayOfBoardsPrice = pricing?.day_of_boards_per_or || 3000
+
+    return TIER_OPTIONS_BASE.map((tier) => {
+      let price
+      if (tier.key === 'insights_only') {
+        price = `$${insightsPrice.toLocaleString()}/OR`
+      } else if (tier.key === 'with_or_dashboard') {
+        price = `$${(insightsPrice + orDashboardPrice).toLocaleString()}/OR`
+      } else {
+        price = `$${(insightsPrice + orDashboardPrice + dayOfBoardsPrice).toLocaleString()}/OR`
+      }
+      return { ...tier, price }
+    })
+  }, [pricing])
 
   if (!isOpen) return null
 
@@ -86,7 +103,7 @@ function ExportModal({ isOpen, onClose, onExport }) {
           </p>
 
           <div className="tier-selector">
-            {TIER_OPTIONS.map((tier) => (
+            {tierOptions.map((tier) => (
               <button
                 key={tier.key}
                 className={`tier-option ${selectedTier === tier.key ? 'selected' : ''}`}

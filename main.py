@@ -15,7 +15,7 @@ from agents.review_agent import ReviewAgent
 from benchmarks import BENCHMARKS
 from calculator import calculate_roi, calculate_tiered_roi
 from database import init_database, UsageLogger
-from schemas import CalculateResponse, ROIInput
+from schemas import CalculateResponse, ROIInput, TierPricing
 from token_tracker import TokenTracker
 
 
@@ -115,7 +115,13 @@ def calculate(
 
     # Add tiered results if requested
     if include_tiers:
-        tiered_results = calculate_tiered_roi(inputs)
+        # Create pricing from input fields (allows sales to adjust)
+        pricing = TierPricing(
+            insights_per_or=inputs.insights_price_per_or,
+            or_dashboard_per_or=inputs.or_dashboard_price_per_or,
+            day_of_boards_per_or=inputs.day_of_boards_price_per_or,
+        )
+        tiered_results = calculate_tiered_roi(inputs, pricing=pricing)
         result.tiered_results = tiered_results
 
     # Log the calculation
@@ -163,7 +169,12 @@ def analyze(
     calc_result = calculate_roi(inputs)
 
     # Calculate tiered results for product comparison
-    tiered_results = calculate_tiered_roi(inputs)
+    pricing = TierPricing(
+        insights_per_or=inputs.insights_price_per_or,
+        or_dashboard_per_or=inputs.or_dashboard_price_per_or,
+        day_of_boards_per_or=inputs.day_of_boards_price_per_or,
+    )
+    tiered_results = calculate_tiered_roi(inputs, pricing=pricing)
 
     analyst = AnalystAgent()
     narrator = NarratorAgent()
@@ -520,4 +531,4 @@ def get_admin_errors(limit: int = 50):
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("main:app", host="0.0.0.0", port=8100, reload=True)
+    uvicorn.run("main:app", host="0.0.0.0", port=8100, reload=False)

@@ -43,12 +43,20 @@ export const TOOLTIPS = {
   lifetime_net_benefit: "Lifetime Benefit minus Lifetime Cost. Accounts for implementation costs being a one-time Year 1 expense.",
   lifetime_roi_percent: "Return on Investment over the full contract term: (Lifetime Net Benefit ÷ Lifetime Cost) × 100. Implementation costs amortized over contract length improve lifetime ROI vs Year 1 ROI.",
 
+  // Tier pricing tooltips
+  insights_price_per_or: "Annual cost per OR for LiveData Insights. Default: $7,500/OR/year. Adjust for custom pricing agreements.",
+  or_dashboard_price_per_or: "Additional annual cost per OR for OR-Dashboard add-on (in-room displays, Active Time Out). Default: $4,500/OR/year.",
+  day_of_boards_price_per_or: "Additional annual cost per OR for Day-of Boards add-on (PreOp, OR-Schedule, PACU boards). Default: $3,000/OR/year.",
+
   // Scenario assumption tooltips
   scenario_assumptions: "The improvement assumptions used for this scenario. Shows both the base assumption and the actual value applied after any scaling or caps based on your current metrics.",
   block_util_improvement: "Expected improvement in block utilization (percentage points). Conservative: 2pp, Realistic: 4pp, Optimistic: 6pp. May be reduced if your current utilization is already high.",
   cancel_rate_reduction: "Expected reduction in cancellation rate as a percentage of your current rate. Conservative: 15%, Realistic: 25%, Optimistic: 35%. May be scaled if your rate is very low or very high.",
   fcots_improvement: "Expected improvement in First Case On-Time Starts (percentage points). Conservative: 1pp, Realistic: 2pp, Optimistic: 4pp. May be reduced if you're already near the 90% target.",
-  turnover_reduction: "Expected reduction in median turnover time (minutes). Conservative: 1min, Realistic: 2min, Optimistic: 3min. May be reduced if you're already near the 25min benchmark."
+  turnover_reduction: "Expected reduction in median turnover time (minutes). Conservative: 1min, Realistic: 2min, Optimistic: 3min. May be reduced if you're already near the 25min benchmark.",
+
+  // Unit explanation tooltips
+  percentage_points: "pp = percentage points. This measures the absolute change in a percentage. For example, improving from 65% to 69% is a 4pp improvement (not a 4% improvement, which would only be 67.6%).",
 };
 
 export const BENCHMARK_SOURCES = {
