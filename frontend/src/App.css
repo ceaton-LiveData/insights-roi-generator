@@ -2007,10 +2007,39 @@ body {
     width: 100%;
   }
 
+  /* Tooltips on mobile - position below the icon and constrain to viewport */
   .tooltip-content {
-    width: 220px;
-    left: 0;
-    transform: translateX(-10%);
+    width: calc(100vw - 2rem);
+    max-width: 280px;
+    left: 50%;
+    transform: translateX(-50%);
+    /* Move tooltip below icon instead of above on mobile */
+    bottom: auto;
+    top: calc(100% + 8px);
+  }
+
+  /* Move the arrow to point up instead of down */
+  .tooltip-content::after {
+    top: -6px;
+    bottom: auto;
+    border-width: 0 6px 6px 6px;
+    border-color: transparent transparent #2d3748 transparent;
+  }
+
+  /* For tooltips near edges, adjust positioning */
+  .tooltip-container {
+    position: static;
+  }
+
+  .input-row .tooltip-container,
+  .form-group .tooltip-container {
+    position: relative;
+  }
+
+  /* Tooltip appears in a fixed overlay on mobile for better visibility */
+  .tooltip-container .tooltip-content {
+    position: absolute;
+    z-index: 1001;
   }
 
   .assumptions-table,
@@ -3561,26 +3590,46 @@ body {
     align-items: flex-start;
   }
 
-  .capture-rates-table {
+  /* Table containers - make horizontally scrollable on mobile */
+  .capture-rates,
+  .financial-summary,
+  .benefit-breakdown {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .capture-rates-table,
+  .financial-summary-table,
+  .benefit-breakdown-table {
     font-size: 0.75rem;
+    min-width: 400px;
   }
 
   .capture-rates-table th,
   .capture-rates-table td {
     padding: 0.375rem;
-  }
-
-  .financial-summary-table {
-    font-size: 0.75rem;
+    white-space: nowrap;
   }
 
   .financial-summary-table th,
   .financial-summary-table td {
     padding: 0.5rem 0.25rem;
+    white-space: nowrap;
   }
 
   .financial-summary-table th {
     font-size: 0.65rem;
+  }
+
+  .benefit-breakdown-table th,
+  .benefit-breakdown-table td {
+    padding: 0.5rem 0.375rem;
+    white-space: nowrap;
+  }
+
+  .benefit-breakdown-table td:first-child {
+    white-space: normal;
+    min-width: 140px;
   }
 
   .product-features {
