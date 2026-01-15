@@ -1474,6 +1474,117 @@ body {
   border-top: 1px solid #e2e8f0;
 }
 
+/* Mobile Chat FAB and Full-Screen Modal */
+.chat-fab {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #000000 0%, #333333 100%);
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.chat-fab:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+
+.chat-fab:active {
+  transform: scale(0.95);
+}
+
+.chat-fab-icon {
+  font-size: 1.75rem;
+}
+
+.chat-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 200;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+}
+
+.chat-modal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  animation: chatModalSlideUp 0.3s ease-out;
+}
+
+@keyframes chatModalSlideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Mobile chat header close button */
+.chat-header-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  border: none;
+  cursor: pointer;
+  font-size: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4a5568;
+  transition: background-color 0.2s;
+}
+
+.chat-header-close:hover {
+  background: #cbd5e0;
+}
+
+/* Chat modal internal layout */
+.chat-modal .chat-header {
+  padding: 0.75rem 1rem;
+  flex-shrink: 0;
+}
+
+.chat-modal .chat-messages {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.chat-modal .chat-input-form {
+  flex-shrink: 0;
+  padding: 0.75rem;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Hide FAB on desktop (since desktop uses side panel) */
+@media (min-width: 769px) {
+  .chat-fab,
+  .chat-modal-overlay {
+    display: none;
+  }
+}
+
 .tools-used {
   display: flex;
   flex-wrap: wrap;
@@ -1914,18 +2025,13 @@ body {
     padding: 0.5rem;
   }
 
-  /* Chat panel mobile styles */
-  .chat-panel.open {
-    width: 100%;
+  /* Chat panel mobile styles - hide desktop panel, use FAB + modal instead */
+  .chat-panel {
+    display: none;
   }
 
   .app-main.chat-open {
     margin-right: 0;
-    display: none;
-  }
-
-  .chat-toggle-text {
-    display: none;
   }
 }
 

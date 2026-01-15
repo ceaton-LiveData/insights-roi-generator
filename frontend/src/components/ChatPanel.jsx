@@ -2,6 +2,23 @@ import { useState, useRef, useEffect } from 'react'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
 
+// Hook to detect mobile viewport
+function useIsMobile(breakpoint = 768) {
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== 'undefined' ? window.innerWidth < breakpoint : false
+  )
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < breakpoint)
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [breakpoint])
+
+  return isMobile
+}
+
 // Friendly names for tools
 const TOOL_LABELS = {
   calculate_what_if: 'Calculated scenario',
@@ -176,6 +193,7 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle, onPitchGen
   const [selectedTier, setSelectedTier] = useState('insights_only')
   const [pitchLoading, setPitchLoading] = useState(false)
   const messagesEndRef = useRef(null)
+  const isMobile = useIsMobile()
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -372,6 +390,240 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle, onPitchGen
     setInputValue(question)
   }
 
+  // Chat content (shared between desktop panel and mobile modal)
+  const chatContent = (
+    <>
+      <div className="chat-header">
+        <h3>ROI Assistant</h3>
+        <div className="chat-header-buttons">
+          <button
+            className="btn-pitch"
+            onClick={() => setShowPitchModal(true)}
+            disabled={loading}
+            title="Prepare meeting pitch"
+          >
+            Prepare Pitch
+          </button>
+          <button className="btn-clear" onClick={handleClearChat} title="Clear chat">
+            Clear
+          </button>
+          {isMobile && (
+            <button className="btn-close-mobile" onClick={onToggle} title="Close">
+              &times;
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Pitch Modal - Three Steps: Audience, Focus Area, then Tier */}
+      {showPitchModal && (
+        <div className="pitch-modal-overlay" onClick={handleClosePitchModal}>
+          <div className="pitch-modal" onClick={e => e.stopPropagation()}>
+            {pitchStep === 'audience' && (
+              <>
+                <h4>Who are you pitching to?</h4>
+                <p className="pitch-modal-subtitle">Select your audience for a tailored meeting prep</p>
+                <div className="audience-grid">
+                  {AUDIENCE_OPTIONS.map(({ key, label }) => (
+                    <button
+                      key={key}
+                      className="audience-option"
+                      onClick={() => handleSelectAudience(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            {pitchStep === 'focus' && (
+              <>
+                <h4>What are their priorities?</h4>
+                <p className="pitch-modal-subtitle">
+                  Pitching to: <strong>{AUDIENCE_OPTIONS.find(a => a.key === selectedAudience)?.label}</strong>
+                  <br />
+                  <span className="pitch-modal-hint">Select one or more (optional)</span>
+                </p>
+                <div className="focus-area-grid">
+                  {FOCUS_AREA_OPTIONS.map(({ key, label }) => (
+                    <button
+                      key={key}
+                      className={`focus-area-option ${selectedFocusAreas.includes(key) ? 'selected' : ''}`}
+                      onClick={() => handleToggleFocusArea(key)}
+                    >
+                      <span className="focus-checkbox">{selectedFocusAreas.includes(key) ? '✓' : ''}</span>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  className="pitch-modal-generate"
+                  onClick={handleProceedToTier}
+                >
+                  Next: Select Product
+                </button>
+                <button
+                  className="pitch-modal-back"
+                  onClick={() => setPitchStep('audience')}
+                >
+                  ← Back to audience
+                </button>
+              </>
+            )}
+            {pitchStep === 'tier' && (
+              <>
+                <h4>Which product tier?</h4>
+                <p className="pitch-modal-subtitle">
+                  Pitching to: <strong>{AUDIENCE_OPTIONS.find(a => a.key === selectedAudience)?.label}</strong>
+                  <br />
+                  <span className="pitch-modal-hint">Select the product tier for your pitch</span>
+                </p>
+                <div className="tier-grid">
+                  {TIER_OPTIONS.map(({ key, label, price, description }) => (
+                    <button
+                      key={key}
+                      className={`tier-option ${selectedTier === key ? 'selected' : ''}`}
+                      onClick={() => handleSelectTier(key)}
+                    >
+                      <span className="tier-label">{label}</span>
+                      <span className="tier-price">{price}</span>
+                      <span className="tier-description">{description}</span>
+                    </button>
+                  ))}
+                </div>
+                <button
+                  className="pitch-modal-generate"
+                  onClick={handlePreparePitch}
+                >
+                  Generate {TIER_OPTIONS.find(t => t.key === selectedTier)?.label} Pitch
+                </button>
+                <button
+                  className="pitch-modal-back"
+                  onClick={() => setPitchStep('focus')}
+                >
+                  ← Back to focus areas
+                </button>
+              </>
+            )}
+            <button className="pitch-modal-cancel" onClick={handleClosePitchModal}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="chat-messages">
+        {messages.length === 0 && (
+          <div className="chat-welcome">
+            <p>Ask me about your ROI calculation:</p>
+            <div className="suggested-questions">
+              {suggestedQuestions.map((q, i) => (
+                <button
+                  key={i}
+                  className="suggested-question"
+                  onClick={() => handleSuggestedQuestion(q)}
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+            <div className="pitch-cta">
+              <p>Or prepare for a meeting:</p>
+              <button
+                className="btn-pitch-large"
+                onClick={() => setShowPitchModal(true)}
+              >
+                Prepare My Pitch
+              </button>
+            </div>
+          </div>
+        )}
+
+        {messages.map((msg, index) => (
+          <div
+            key={index}
+            className={`chat-message ${msg.role} ${msg.isError ? 'error' : ''} ${msg.isPitch ? 'pitch' : ''}`}
+          >
+            {msg.isPitch && (
+              <div className="pitch-header">
+                Meeting Prep: {msg.audienceTitle}
+                {msg.focusAreaLabels && msg.focusAreaLabels.length > 0 && (
+                  <span className="pitch-focus-label"> • {msg.focusAreaLabels.join(', ')}</span>
+                )}
+              </div>
+            )}
+            {msg.toolsUsed && msg.toolsUsed.length > 0 && (
+              <div className="tools-used">
+                {msg.toolsUsed.map((tool, i) => (
+                  <span key={i} className="tool-badge">
+                    {TOOL_LABELS[tool] || tool}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className={`message-content ${msg.isPitch ? 'pitch-content' : ''}`}>
+              {msg.isPitch ? renderMarkdown(msg.content) : renderInlineMarkdownText(msg.content)}
+            </div>
+          </div>
+        ))}
+
+        {loading && (
+          <div className="chat-message assistant loading-message">
+            <div className="message-content">
+              <span className="loading"></span>
+              {pitchLoading ? 'Preparing your pitch...' : 'Thinking...'}
+            </div>
+          </div>
+        )}
+
+        <div ref={messagesEndRef} />
+      </div>
+
+      <form className="chat-input-form" onSubmit={handleSubmit}>
+        <input
+          type="text"
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          placeholder="Ask about ROI, what-if scenarios, or objections..."
+          disabled={loading}
+        />
+        <button type="submit" disabled={loading || !inputValue.trim()}>
+          Send
+        </button>
+      </form>
+
+      {totalCost > 0 && (
+        <div className="chat-cost">
+          Session cost: ${totalCost.toFixed(4)}
+        </div>
+      )}
+    </>
+  )
+
+  // Mobile: Floating action button + full-screen modal
+  if (isMobile) {
+    return (
+      <>
+        {/* Floating Action Button */}
+        {!isOpen && (
+          <button className="chat-fab" onClick={onToggle} title="Open AI Assistant">
+            <span className="chat-fab-icon">💬</span>
+          </button>
+        )}
+
+        {/* Full-screen modal */}
+        {isOpen && (
+          <div className="chat-modal-overlay" onClick={onToggle}>
+            <div className="chat-modal" onClick={e => e.stopPropagation()}>
+              {chatContent}
+            </div>
+          </div>
+        )}
+      </>
+    )
+  }
+
+  // Desktop: Side panel (original behavior)
   return (
     <div className={`chat-panel ${isOpen ? 'open' : 'collapsed'}`}>
       <button className="chat-toggle" onClick={onToggle}>
@@ -381,205 +633,7 @@ function ChatPanel({ currentInputs, currentResults, isOpen, onToggle, onPitchGen
 
       {isOpen && (
         <div className="chat-container">
-          <div className="chat-header">
-            <h3>ROI Assistant</h3>
-            <div className="chat-header-buttons">
-              <button
-                className="btn-pitch"
-                onClick={() => setShowPitchModal(true)}
-                disabled={loading}
-                title="Prepare meeting pitch"
-              >
-                Prepare Pitch
-              </button>
-              <button className="btn-clear" onClick={handleClearChat} title="Clear chat">
-                Clear
-              </button>
-            </div>
-          </div>
-
-          {/* Pitch Modal - Three Steps: Audience, Focus Area, then Tier */}
-          {showPitchModal && (
-            <div className="pitch-modal-overlay" onClick={handleClosePitchModal}>
-              <div className="pitch-modal" onClick={e => e.stopPropagation()}>
-                {pitchStep === 'audience' && (
-                  <>
-                    <h4>Who are you pitching to?</h4>
-                    <p className="pitch-modal-subtitle">Select your audience for a tailored meeting prep</p>
-                    <div className="audience-grid">
-                      {AUDIENCE_OPTIONS.map(({ key, label }) => (
-                        <button
-                          key={key}
-                          className="audience-option"
-                          onClick={() => handleSelectAudience(key)}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-                {pitchStep === 'focus' && (
-                  <>
-                    <h4>What are their priorities?</h4>
-                    <p className="pitch-modal-subtitle">
-                      Pitching to: <strong>{AUDIENCE_OPTIONS.find(a => a.key === selectedAudience)?.label}</strong>
-                      <br />
-                      <span className="pitch-modal-hint">Select one or more (optional)</span>
-                    </p>
-                    <div className="focus-area-grid">
-                      {FOCUS_AREA_OPTIONS.map(({ key, label }) => (
-                        <button
-                          key={key}
-                          className={`focus-area-option ${selectedFocusAreas.includes(key) ? 'selected' : ''}`}
-                          onClick={() => handleToggleFocusArea(key)}
-                        >
-                          <span className="focus-checkbox">{selectedFocusAreas.includes(key) ? '✓' : ''}</span>
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      className="pitch-modal-generate"
-                      onClick={handleProceedToTier}
-                    >
-                      Next: Select Product
-                    </button>
-                    <button
-                      className="pitch-modal-back"
-                      onClick={() => setPitchStep('audience')}
-                    >
-                      ← Back to audience
-                    </button>
-                  </>
-                )}
-                {pitchStep === 'tier' && (
-                  <>
-                    <h4>Which product tier?</h4>
-                    <p className="pitch-modal-subtitle">
-                      Pitching to: <strong>{AUDIENCE_OPTIONS.find(a => a.key === selectedAudience)?.label}</strong>
-                      <br />
-                      <span className="pitch-modal-hint">Select the product tier for your pitch</span>
-                    </p>
-                    <div className="tier-grid">
-                      {TIER_OPTIONS.map(({ key, label, price, description }) => (
-                        <button
-                          key={key}
-                          className={`tier-option ${selectedTier === key ? 'selected' : ''}`}
-                          onClick={() => handleSelectTier(key)}
-                        >
-                          <span className="tier-label">{label}</span>
-                          <span className="tier-price">{price}</span>
-                          <span className="tier-description">{description}</span>
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      className="pitch-modal-generate"
-                      onClick={handlePreparePitch}
-                    >
-                      Generate {TIER_OPTIONS.find(t => t.key === selectedTier)?.label} Pitch
-                    </button>
-                    <button
-                      className="pitch-modal-back"
-                      onClick={() => setPitchStep('focus')}
-                    >
-                      ← Back to focus areas
-                    </button>
-                  </>
-                )}
-                <button className="pitch-modal-cancel" onClick={handleClosePitchModal}>
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
-
-          <div className="chat-messages">
-            {messages.length === 0 && (
-              <div className="chat-welcome">
-                <p>Ask me about your ROI calculation:</p>
-                <div className="suggested-questions">
-                  {suggestedQuestions.map((q, i) => (
-                    <button
-                      key={i}
-                      className="suggested-question"
-                      onClick={() => handleSuggestedQuestion(q)}
-                    >
-                      {q}
-                    </button>
-                  ))}
-                </div>
-                <div className="pitch-cta">
-                  <p>Or prepare for a meeting:</p>
-                  <button
-                    className="btn-pitch-large"
-                    onClick={() => setShowPitchModal(true)}
-                  >
-                    Prepare My Pitch
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {messages.map((msg, index) => (
-              <div
-                key={index}
-                className={`chat-message ${msg.role} ${msg.isError ? 'error' : ''} ${msg.isPitch ? 'pitch' : ''}`}
-              >
-                {msg.isPitch && (
-                  <div className="pitch-header">
-                    Meeting Prep: {msg.audienceTitle}
-                    {msg.focusAreaLabels && msg.focusAreaLabels.length > 0 && (
-                      <span className="pitch-focus-label"> • {msg.focusAreaLabels.join(', ')}</span>
-                    )}
-                  </div>
-                )}
-                {msg.toolsUsed && msg.toolsUsed.length > 0 && (
-                  <div className="tools-used">
-                    {msg.toolsUsed.map((tool, i) => (
-                      <span key={i} className="tool-badge">
-                        {TOOL_LABELS[tool] || tool}
-                      </span>
-                    ))}
-                  </div>
-                )}
-                <div className={`message-content ${msg.isPitch ? 'pitch-content' : ''}`}>
-                  {msg.isPitch ? renderMarkdown(msg.content) : renderInlineMarkdownText(msg.content)}
-                </div>
-              </div>
-            ))}
-
-            {loading && (
-              <div className="chat-message assistant loading-message">
-                <div className="message-content">
-                  <span className="loading"></span>
-                  {pitchLoading ? 'Preparing your pitch...' : 'Thinking...'}
-                </div>
-              </div>
-            )}
-
-            <div ref={messagesEndRef} />
-          </div>
-
-          <form className="chat-input-form" onSubmit={handleSubmit}>
-            <input
-              type="text"
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              placeholder="Ask about ROI, what-if scenarios, or objections..."
-              disabled={loading}
-            />
-            <button type="submit" disabled={loading || !inputValue.trim()}>
-              Send
-            </button>
-          </form>
-
-          {totalCost > 0 && (
-            <div className="chat-cost">
-              Session cost: ${totalCost.toFixed(4)}
-            </div>
-          )}
+          {chatContent}
         </div>
       )}
     </div>
