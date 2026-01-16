@@ -69,6 +69,39 @@ function HowItWorks() {
             </table>
           </div>
 
+          {/* Why Value Differs by Product Tier */}
+          <div className="explanation-section">
+            <h3>{CALCULATION_EXPLANATION.tier_capture_rates.title}</h3>
+            <p>{CALCULATION_EXPLANATION.tier_capture_rates.description}</p>
+
+            <div className="tier-capture-rates">
+              {CALCULATION_EXPLANATION.tier_capture_rates.tiers.map((tier, tierIndex) => (
+                <div key={tierIndex} className="tier-capture-card">
+                  <h4>{tier.name}</h4>
+                  <p className="tier-description">{tier.description}</p>
+                  <table className="capture-rates-table">
+                    <thead>
+                      <tr>
+                        <th>Value Driver</th>
+                        <th>Capture Rate</th>
+                        <th>Why</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tier.rates.map((rate, rateIndex) => (
+                        <tr key={rateIndex}>
+                          <td>{rate.driver}</td>
+                          <td><strong>{rate.rate}</strong></td>
+                          <td>{rate.reason}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+            </div>
+          </div>
+
           <div className="explanation-section">
             <h3>What This Tool Does</h3>
             <p>{CALCULATION_EXPLANATION.what_this_tool_does}</p>

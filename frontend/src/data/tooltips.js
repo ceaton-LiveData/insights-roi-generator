@@ -34,7 +34,7 @@ export const TOOLTIPS = {
   // Breakdown tooltips
   unlocked_capacity_revenue: "Revenue from additional cases made possible by improved block utilization. Formula: Hours Unlocked × 15% Fill Rate ÷ 1.5 hr/case × Revenue per Case. Full value captured by Insights (governance-driven).",
   cancellation_protection: "Revenue protected by reducing cancellations. Formula: Cancellations Avoided × Revenue per Case × 45% Capture Rate. Insights shows patterns but can't prevent same-day cancellations (Day-of Boards captures 95%).",
-  overtime_savings: "Cost savings from reduced overtime. Formula: Minutes Saved × OR Cost/Min × 15% Overtime Capture × 40% Insights Capture. Insights enables accountability but has limited real-time impact (Day-of Boards captures 85-90%).",
+  overtime_savings: "Cost savings from reduced overtime. Formula: Minutes Saved × OR Cost/Min × 10% Overtime Capture × 40% Insights Capture. Insights enables accountability but has limited real-time impact (Day-of Boards captures 85-90%).",
   reporting_cost_savings: "Cost savings from automated reporting. Formula: Reporting Hours/Week × 52 × Hourly Cost × 50%. Insights automates most report building (full capture).",
 
   // Lifetime value tooltips
@@ -105,44 +105,87 @@ export const BENCHMARK_SOURCES = {
 };
 
 export const CALCULATION_EXPLANATION = {
-  overview: "This calculator estimates ROI based on two primary value drivers that retrospective analytics can influence through governance and process improvement.",
+  overview: "This calculator estimates ROI based on two primary value drivers that retrospective analytics can influence through governance and process improvement. The results shown reflect the Insights-only tier; higher tiers capture more value through real-time tools.",
 
   primary_drivers: [
     {
       name: "Unlocked Capacity Revenue",
-      explanation: "When block utilization improves through better governance (surgeon scorecards, block committee decisions), previously unused time becomes available. We assume only 15% of this unlocked time actually gets filled with new cases due to scheduling friction, demand constraints, and slot size limitations.",
-      formula: "Hours Unlocked × 15% Fill Rate × Cases per Hour × Revenue per Case"
+      explanation: "When block utilization improves through better governance (surgeon scorecards, block committee decisions), previously unused time becomes available. We assume only 15% of this unlocked time actually gets filled with new cases due to scheduling friction, demand constraints, and slot size limitations. This value is fully captured by Insights (governance-driven).",
+      formula: "Hours Unlocked × 15% Fill Rate ÷ 1.5 hr/case × Revenue per Case"
     },
     {
       name: "Cancellation Protection",
-      explanation: "Retrospective analytics reveal cancellation patterns (causes, timing, services). This enables process improvements that prevent cancellations before they happen. We reduce BY a percentage of your current rate (e.g., 25% reduction of an 8% rate = 6%), with a 2% floor representing best-in-class performance.",
-      formula: "Annual Cases × (Current Rate - max(2%, Current Rate × (1 - Reduction%))) × Revenue per Case"
+      explanation: "Retrospective analytics reveal cancellation patterns (causes, timing, services). This enables process improvements that prevent cancellations before they happen. We reduce BY a percentage of your current rate (e.g., 25% reduction of an 8% rate = 6%), with a 2% floor representing best-in-class performance. Insights captures 45% of potential value (shows patterns but can't prevent same-day cancellations). Day-of Boards captures 95% through PreOp Board readiness checks.",
+      formula: "Cancellations Avoided × Revenue per Case × 45% Insights Capture"
     }
   ],
 
   secondary_drivers: [
     {
       name: "Overtime Savings",
-      explanation: "Modest improvements in FCOTS and turnover help the day finish closer to on-time. We conservatively assume only 15% of time saved translates to actual overtime cost reduction.",
-      formula: "(FCOTS Minutes Saved + Turnover Minutes Saved) × OR Cost/Min × 15%"
+      explanation: "Modest improvements in FCOTS and turnover help the day finish closer to on-time. Only 10% of time saved translates to actual overtime cost reduction. Additionally, Insights captures only 40% of this value (enables accountability but limited real-time impact). Day-of Boards captures 85-90% through Schedule Board coordination.",
+      formula: "Minutes Saved × OR Cost/Min × 10% Overtime Capture × 40% Insights Capture"
     },
     {
       name: "Reporting Cost Savings",
-      explanation: "Insights automates data collection and report generation, reducing the time staff spend on manual reporting. We assume 50% of reporting hours are captured (some manual work will always remain).",
+      explanation: "Insights automates data collection and report generation, reducing the time staff spend on manual reporting. We assume 50% of reporting hours are captured (some manual work will always remain). This value is fully captured by Insights.",
       formula: "Weekly Reporting Hours × 52 weeks × Hourly Cost × 50%"
     }
   ],
 
   key_assumptions: [
     { name: "Released Block Fill Rate", value: "15%", rationale: "Conservative estimate accounting for scheduling friction, demand variability, and slot constraints" },
-    { name: "Overtime Capture Rate", value: "15%", rationale: "Only a fraction of time savings actually reduces paid overtime" },
+    { name: "Overtime Capture Rate", value: "10%", rationale: "Very conservative - most time savings don't reduce actual paid overtime" },
     { name: "Reporting Capture Rate", value: "50%", rationale: "Insights automates much but not all manual reporting work" },
     { name: "Benefit Retention (Years 2+)", value: "80%", rationale: "Some regression expected, but data-driven governance sustains most gains" },
     { name: "Average Case Duration", value: "1.5 hours", rationale: "Blended average across surgical specialties" },
     { name: "Prime Time Hours", value: "8 hours/OR/day", rationale: "Standard staffed hours" }
   ],
 
-  what_this_tool_does: "LiveData Insights provides retrospective analytics with nightly data loads. It shows patterns and trends that enable governance conversations - surgeon scorecards, block committee decisions, cancellation root cause analysis. The tool does not intervene in real-time or automate scheduling.",
+  // New section: Why value differs by tier
+  tier_capture_rates: {
+    title: "Why Value Differs by Product Tier",
+    description: "Each product tier captures different percentages of potential value based on its capabilities:",
+    tiers: [
+      {
+        name: "Insights Only",
+        description: "Retrospective analytics & governance dashboards",
+        rates: [
+          { driver: "Block Utilization", rate: "100%", reason: "Governance-driven via surgeon scorecards" },
+          { driver: "Cancellation Reduction", rate: "45%", reason: "Shows patterns, can't prevent same-day" },
+          { driver: "FCOTS Improvement", rate: "40%", reason: "Enables accountability, limited real-time" },
+          { driver: "Turnover Reduction", rate: "40%", reason: "In-room problem, analytics alone limited" },
+          { driver: "Reporting Automation", rate: "100%", reason: "Full automation value" },
+        ]
+      },
+      {
+        name: "Insights + OR-Dashboard",
+        description: "Adds in-room displays, nurse clicker, Active Time Out",
+        rates: [
+          { driver: "Block Utilization", rate: "100%", reason: "Same governance value" },
+          { driver: "Cancellation Reduction", rate: "45%", reason: "In-room only, doesn't prevent cancellations" },
+          { driver: "FCOTS Improvement", rate: "50%", reason: "In-room display helps team alignment" },
+          { driver: "Turnover Reduction", rate: "50%", reason: "In-room visibility helps some" },
+          { driver: "Data Accuracy", rate: "100%", reason: "Nurse clicker captures timestamps directly" },
+          { driver: "Surgical Safety", rate: "100%", reason: "Active Time Out ensures checklist compliance" },
+        ]
+      },
+      {
+        name: "Insights + OR-Dashboard + Day-of Boards",
+        description: "Adds PreOp, Schedule, PACU boards for perioperative coordination",
+        rates: [
+          { driver: "Block Utilization", rate: "100%", reason: "Same governance value" },
+          { driver: "Cancellation Reduction", rate: "95%", reason: "PreOp Board catches missing prerequisites" },
+          { driver: "FCOTS Improvement", rate: "90%", reason: "PreOp Board ensures patients arrive ready" },
+          { driver: "Turnover Reduction", rate: "85%", reason: "Schedule Board shows real-time status" },
+          { driver: "Data Accuracy", rate: "100%", reason: "Same as OR-Dashboard" },
+          { driver: "Surgical Safety", rate: "100%", reason: "Same as OR-Dashboard" },
+        ]
+      }
+    ]
+  },
+
+  what_this_tool_does: "LiveData Insights provides retrospective analytics with nightly data loads. It shows patterns and trends that enable governance conversations - surgeon scorecards, block committee decisions, cancellation root cause analysis. The tool does not intervene in real-time or automate scheduling. OR-Dashboard and Day-of Boards add real-time capabilities that capture more value.",
 
   what_drives_results: "Results require active engagement: regular scorecard reviews, block committee meetings, surgeon conversations backed by data. Improvements typically take 6-12 months as behavior change takes time."
 };

@@ -1197,6 +1197,71 @@ body {
   font-family: 'Monaco', 'Menlo', monospace;
 }
 
+/* Tier Capture Rates (Why Value Differs) */
+.tier-capture-rates {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+
+.tier-capture-card {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  border: 1px solid #e2e8f0;
+}
+
+.tier-capture-card h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 0.25rem 0;
+}
+
+.tier-capture-card .tier-description {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin: 0 0 0.75rem 0;
+  font-style: italic;
+}
+
+.tier-capture-card .capture-rates-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  background: white;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.tier-capture-card .capture-rates-table th,
+.tier-capture-card .capture-rates-table td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.tier-capture-card .capture-rates-table th {
+  background: #f8fafc;
+  font-weight: 600;
+  color: #475569;
+  font-size: 0.8rem;
+}
+
+.tier-capture-card .capture-rates-table td {
+  color: #334155;
+}
+
+.tier-capture-card .capture-rates-table td:nth-child(2) {
+  text-align: center;
+  min-width: 80px;
+}
+
+.tier-capture-card .capture-rates-table tr:last-child td {
+  border-bottom: none;
+}
+
 /* Tables */
 .assumptions-table,
 .benchmarks-table {
