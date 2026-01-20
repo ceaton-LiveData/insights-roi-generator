@@ -562,23 +562,6 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
                   </td>
                 ))}
               </tr>
-              <tr className="highlight-row">
-                <td>Lifetime Net Value ({inputs.contract_length_years} yr)</td>
-                {(highlightedTier === 'insights_only'
-                  ? ['insights_only']
-                  : ['insights_only', 'with_or_dashboard', 'with_day_of_boards']
-                ).map((tierKey) => {
-                  const value = realisticTiers[tierKey]?.lifetime_net_benefit || 0
-                  return (
-                    <td
-                      key={tierKey}
-                      className={`${value >= 0 ? 'positive' : 'negative'} ${tierKey === highlightedTier ? 'highlighted-column' : ''}`}
-                    >
-                      {formatCurrency(value)}
-                    </td>
-                  )
-                })}
-              </tr>
             </tbody>
           </table>
         </section>
