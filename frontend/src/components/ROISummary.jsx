@@ -31,6 +31,9 @@ function ROISummary({ results, recommendedScenario, contractYears, implementatio
   const currentBlockUtil = inputs?.block_utilization_pct || 55
   const currentCancellation = inputs?.cancellation_rate_pct || 8
 
+  // Get Insights price from inputs (tier pricing)
+  const insightsPrice = inputs?.insights_price_per_or || 7500
+
   return (
     <div className="roi-summary">
       <div className="roi-summary-header">
@@ -92,7 +95,7 @@ function ROISummary({ results, recommendedScenario, contractYears, implementatio
         </span>
         <span className="context-divider">|</span>
         <span className="context-item">
-          Based on <strong>Insights Only</strong> ($7,500/OR)
+          Based on <strong>Insights Only</strong> ({formatCurrency(insightsPrice)}/OR)
         </span>
       </div>
 

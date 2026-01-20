@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Tooltip from './Tooltip'
 import { TOOLTIPS } from '../data/tooltips'
 
-function ResultsDisplay({ results, recommendedScenario, contractYears, implementationCost = 0 }) {
+function ResultsDisplay({ results, recommendedScenario, contractYears, implementationCost = 0, inputs }) {
   const [expandedScenario, setExpandedScenario] = useState(null)
 
   if (!results || !results.scenarios) {
@@ -22,6 +22,9 @@ function ResultsDisplay({ results, recommendedScenario, contractYears, implement
     return `${value.toFixed(1)}%`
   }
 
+  // Get Insights price from inputs (tier pricing)
+  const insightsPrice = inputs?.insights_price_per_or || 7500
+
   const scenarioOrder = ['conservative', 'realistic', 'optimistic']
 
   return (
@@ -30,7 +33,7 @@ function ResultsDisplay({ results, recommendedScenario, contractYears, implement
       <div className="scenario-comparison">
         <h3 className="comparison-title">Scenario Comparison</h3>
         <p className="comparison-subtitle">
-          Based on <strong>Insights Only</strong> ($7,500/OR) - click any scenario for details
+          Based on <strong>Insights Only</strong> ({formatCurrency(insightsPrice)}/OR) - click any scenario for details
         </p>
 
         <div className="scenarios-compact">
