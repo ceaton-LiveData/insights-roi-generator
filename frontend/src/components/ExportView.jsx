@@ -468,19 +468,22 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
       {/* Tier Comparison Table */}
       {realisticTiers && (
         <section className="export-section">
-          <h2>Product Tier Comparison</h2>
+          <h2>{highlightedTier === 'insights_only' ? 'Product Tier' : 'Product Tier Comparison'}</h2>
           <table className="export-comparison-table">
             <thead>
               <tr>
                 <th>Metric</th>
-                {['insights_only', 'with_or_dashboard', 'with_day_of_boards'].map((tierKey) => (
+                {(highlightedTier === 'insights_only'
+                  ? ['insights_only']
+                  : ['insights_only', 'with_or_dashboard', 'with_day_of_boards']
+                ).map((tierKey) => (
                   <th
                     key={tierKey}
                     className={tierKey === highlightedTier ? 'highlighted-column' : ''}
                     style={tierKey === highlightedTier ? { backgroundColor: `${TIER_COLORS[tierKey]}20` } : {}}
                   >
                     {TIER_LABELS[tierKey]}
-                    {tierKey === highlightedTier && <span className="selected-badge">Selected</span>}
+                    {tierKey === highlightedTier && highlightedTier !== 'insights_only' && <span className="selected-badge">Selected</span>}
                   </th>
                 ))}
               </tr>
@@ -488,7 +491,10 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
             <tbody>
               <tr>
                 <td>Annual Investment</td>
-                {['insights_only', 'with_or_dashboard', 'with_day_of_boards'].map((tierKey) => (
+                {(highlightedTier === 'insights_only'
+                  ? ['insights_only']
+                  : ['insights_only', 'with_or_dashboard', 'with_day_of_boards']
+                ).map((tierKey) => (
                   <td
                     key={tierKey}
                     className={tierKey === highlightedTier ? 'highlighted-column' : ''}
@@ -499,7 +505,10 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
               </tr>
               <tr>
                 <td>Annual Benefit</td>
-                {['insights_only', 'with_or_dashboard', 'with_day_of_boards'].map((tierKey) => (
+                {(highlightedTier === 'insights_only'
+                  ? ['insights_only']
+                  : ['insights_only', 'with_or_dashboard', 'with_day_of_boards']
+                ).map((tierKey) => (
                   <td
                     key={tierKey}
                     className={`positive ${tierKey === highlightedTier ? 'highlighted-column' : ''}`}
@@ -510,7 +519,10 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
               </tr>
               <tr className="highlight-row">
                 <td>Net Benefit (Year 1)</td>
-                {['insights_only', 'with_or_dashboard', 'with_day_of_boards'].map((tierKey) => {
+                {(highlightedTier === 'insights_only'
+                  ? ['insights_only']
+                  : ['insights_only', 'with_or_dashboard', 'with_day_of_boards']
+                ).map((tierKey) => {
                   const value = realisticTiers[tierKey]?.net_benefit || 0
                   return (
                     <td
@@ -524,7 +536,10 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
               </tr>
               <tr>
                 <td>ROI</td>
-                {['insights_only', 'with_or_dashboard', 'with_day_of_boards'].map((tierKey) => (
+                {(highlightedTier === 'insights_only'
+                  ? ['insights_only']
+                  : ['insights_only', 'with_or_dashboard', 'with_day_of_boards']
+                ).map((tierKey) => (
                   <td
                     key={tierKey}
                     className={`positive ${tierKey === highlightedTier ? 'highlighted-column' : ''}`}
@@ -535,7 +550,10 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
               </tr>
               <tr>
                 <td>Payback Period</td>
-                {['insights_only', 'with_or_dashboard', 'with_day_of_boards'].map((tierKey) => (
+                {(highlightedTier === 'insights_only'
+                  ? ['insights_only']
+                  : ['insights_only', 'with_or_dashboard', 'with_day_of_boards']
+                ).map((tierKey) => (
                   <td
                     key={tierKey}
                     className={tierKey === highlightedTier ? 'highlighted-column' : ''}
@@ -546,7 +564,10 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
               </tr>
               <tr className="highlight-row">
                 <td>Lifetime Net Value ({inputs.contract_length_years} yr)</td>
-                {['insights_only', 'with_or_dashboard', 'with_day_of_boards'].map((tierKey) => {
+                {(highlightedTier === 'insights_only'
+                  ? ['insights_only']
+                  : ['insights_only', 'with_or_dashboard', 'with_day_of_boards']
+                ).map((tierKey) => {
                   const value = realisticTiers[tierKey]?.lifetime_net_benefit || 0
                   return (
                     <td
