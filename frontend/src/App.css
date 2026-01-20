@@ -4938,13 +4938,12 @@ body {
 
 /* Single tier table (when only showing selected tier) */
 .export-comparison-table.export-single-tier {
-  max-width: 500px;
+  width: 100%;
 }
 
 .export-comparison-table.export-single-tier th:last-child,
 .export-comparison-table.export-single-tier td:last-child {
   text-align: right;
-  width: 40%;
 }
 
 /* Footer */
