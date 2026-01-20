@@ -255,10 +255,6 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
                 <span className="bs-stat-value">{(highlightedData?.payback_months || 0).toFixed(1)} mo</span>
                 <span className="bs-stat-label">Payback Period</span>
               </div>
-              <div className="bs-stat primary">
-                <span className="bs-stat-value">{formatCurrencyShort(highlightedData?.lifetime_net_benefit || 0)}</span>
-                <span className="bs-stat-label">{inputs.contract_length_years}-Year Net Value</span>
-              </div>
             </div>
           </div>
           <div className="bs-hero-context">
@@ -305,11 +301,6 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
                   <td>Net Benefit</td>
                   <td>{formatCurrencyShort(conservativeData?.net_benefit || 0)}</td>
                   <td className="highlight">{formatCurrencyShort(highlightedData?.net_benefit || 0)}</td>
-                </tr>
-                <tr>
-                  <td>{inputs.contract_length_years}-Year Value</td>
-                  <td>{formatCurrencyShort(conservativeData?.lifetime_net_benefit || 0)}</td>
-                  <td className="highlight">{formatCurrencyShort(highlightedData?.lifetime_net_benefit || 0)}</td>
                 </tr>
               </tbody>
             </table>
@@ -456,10 +447,6 @@ function ExportView({ inputs, results, analysis, pitch, highlightedTier, exportF
                 <span className="hero-value">{highlightedData.payback_months.toFixed(1)} mo</span>
                 <span className="hero-label">Payback</span>
               </div>
-            </div>
-            <div className="export-hero-lifetime">
-              <span className="lifetime-label">{inputs.contract_length_years}-Year Contract Value:</span>
-              <span className="lifetime-value">{formatCurrency(highlightedData.lifetime_net_benefit)}</span>
             </div>
           </div>
         </section>
