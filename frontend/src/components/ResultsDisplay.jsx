@@ -24,6 +24,35 @@ function ResultsDisplay({ results, recommendedScenario, contractYears, implement
 
   // Get Insights price from inputs (tier pricing)
   const insightsPrice = inputs?.insights_price_per_or || 7500
+  const orCount = inputs?.or_count || 1
+  const benefitRetention = (inputs?.benefit_retention_pct || 80) / 100
+
+  // Calculate dynamic annual cost
+  const annualCost = insightsPrice * orCount
+  const year1TotalCost = annualCost + implementationCost
+
+  // Helper to recalculate scenario values with dynamic pricing
+  const getScenarioValues = (scenario) => {
+    const netBenefit = scenario.annual_benefit - year1TotalCost
+    const roiPercent = year1TotalCost > 0 ? (netBenefit / year1TotalCost) * 100 : 0
+
+    // Recalculate lifetime values
+    const lifetimeBenefit = contractYears === 1
+      ? scenario.annual_benefit
+      : scenario.annual_benefit + (scenario.annual_benefit * benefitRetention * (contractYears - 1))
+    const lifetimeCost = (annualCost * contractYears) + implementationCost
+    const lifetimeNetBenefit = lifetimeBenefit - lifetimeCost
+    const lifetimeRoiPercent = lifetimeCost > 0 ? (lifetimeNetBenefit / lifetimeCost) * 100 : 0
+
+    return {
+      netBenefit,
+      roiPercent,
+      lifetimeBenefit,
+      lifetimeCost,
+      lifetimeNetBenefit,
+      lifetimeRoiPercent
+    }
+  }
 
   const scenarioOrder = ['conservative', 'realistic', 'optimistic']
 
@@ -41,6 +70,7 @@ function ResultsDisplay({ results, recommendedScenario, contractYears, implement
             const scenario = results.scenarios[scenarioName]
             const isRecommended = recommendedScenario === scenarioName
             const isExpanded = expandedScenario === scenarioName
+            const values = getScenarioValues(scenario)
 
             return (
               <div key={scenarioName} className="scenario-compact-wrapper">
@@ -59,13 +89,13 @@ function ResultsDisplay({ results, recommendedScenario, contractYears, implement
 
                   <div className="scenario-compact-metrics">
                     <div className="compact-metric">
-                      <span className={`compact-value ${scenario.net_benefit >= 0 ? 'positive' : 'negative'}`}>
-                        {formatCurrency(scenario.net_benefit)}
+                      <span className={`compact-value ${values.netBenefit >= 0 ? 'positive' : 'negative'}`}>
+                        {formatCurrency(values.netBenefit)}
                       </span>
                       <span className="compact-label">Net Benefit</span>
                     </div>
                     <div className="compact-metric">
-                      <span className="compact-value positive">{formatPercent(scenario.roi_percent)}</span>
+                      <span className={`compact-value ${values.roiPercent >= 0 ? 'positive' : 'negative'}`}>{formatPercent(values.roiPercent)}</span>
                       <span className="compact-label">ROI</span>
                     </div>
                     <div className="compact-metric">
@@ -94,7 +124,7 @@ function ResultsDisplay({ results, recommendedScenario, contractYears, implement
                           <span className="detail-label">
                             Annual Cost <Tooltip text={TOOLTIPS.annual_cost} />
                           </span>
-                          <span className="detail-value">{formatCurrency(scenario.annual_cost)}</span>
+                          <span className="detail-value">{formatCurrency(annualCost)}</span>
                         </div>
                         {implementationCost > 0 && (
                           <div className="detail-row">
@@ -108,7 +138,7 @@ function ResultsDisplay({ results, recommendedScenario, contractYears, implement
                           <span className="detail-label">
                             Year 1 Total Cost <Tooltip text={TOOLTIPS.year_1_total_cost} />
                           </span>
-                          <span className="detail-value">{formatCurrency(scenario.annual_cost + implementationCost)}</span>
+                          <span className="detail-value">{formatCurrency(year1TotalCost)}</span>
                         </div>
                       </div>
                     </div>
@@ -152,25 +182,25 @@ function ResultsDisplay({ results, recommendedScenario, contractYears, implement
                           <span className="detail-label">
                             Lifetime Benefit <Tooltip text={TOOLTIPS.lifetime_benefit} />
                           </span>
-                          <span className="detail-value positive">{formatCurrency(scenario.lifetime_benefit || 0)}</span>
+                          <span className="detail-value positive">{formatCurrency(values.lifetimeBenefit)}</span>
                         </div>
                         <div className="detail-row">
                           <span className="detail-label">
                             Lifetime Cost <Tooltip text={TOOLTIPS.lifetime_cost} />
                           </span>
-                          <span className="detail-value">{formatCurrency(scenario.lifetime_cost || 0)}</span>
+                          <span className="detail-value">{formatCurrency(values.lifetimeCost)}</span>
                         </div>
                         <div className="detail-row highlight">
                           <span className="detail-label">
                             Lifetime Net <Tooltip text={TOOLTIPS.lifetime_net_benefit} />
                           </span>
-                          <span className="detail-value positive">{formatCurrency(scenario.lifetime_net_benefit || 0)}</span>
+                          <span className={`detail-value ${values.lifetimeNetBenefit >= 0 ? 'positive' : 'negative'}`}>{formatCurrency(values.lifetimeNetBenefit)}</span>
                         </div>
                         <div className="detail-row">
                           <span className="detail-label">
                             Lifetime ROI <Tooltip text={TOOLTIPS.lifetime_roi_percent} />
                           </span>
-                          <span className="detail-value positive">{formatPercent(scenario.lifetime_roi_percent || 0)}</span>
+                          <span className={`detail-value ${values.lifetimeRoiPercent >= 0 ? 'positive' : 'negative'}`}>{formatPercent(values.lifetimeRoiPercent)}</span>
                         </div>
                       </div>
                     </div>
