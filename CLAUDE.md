@@ -62,13 +62,15 @@ npm run build
 | `InputForm.jsx` | Collapsible input sections |
 | `ROISummary.jsx` | Hero card with key metrics + assumptions |
 | `TieredComparison.jsx` | Product tier comparison table |
-| `ResultsDisplay.jsx` | 3 scenario cards with assumptions |
+| `ResultsDisplay.jsx` | 3 scenario cards with dynamic pricing |
 | `ROIGraph.jsx` | Recharts line chart with break-even |
+| `HowItWorks.jsx` | Expandable calculation methodology section |
 | `ImplementationRoadmap.jsx` | Dynamic roadmap modal |
-| `ChatPanel.jsx` | Slide-out chat interface |
+| `ChatPanel.jsx` | Slide-out chat (FAB on mobile) |
 | `ExportModal.jsx` | Export format/tier selection modal |
 | `ExportView.jsx` | PDF export (Board Summary & Full Report) |
-| `data/tooltips.js` | All tooltip text and explanations |
+| `Tooltip.jsx` | Hover/click tooltips with mobile support |
+| `data/tooltips.js` | All tooltip text, benchmarks, and CALCULATION_EXPLANATION |
 
 ---
 
@@ -107,7 +109,35 @@ Year 1 can include one-time implementation costs that affect Year 1 ROI/payback 
 
 ## Recent Features (Current State)
 
-### Tiered Product Comparison (NEW)
+### Dynamic Tier Pricing
+Frontend components now recalculate Year 1 costs dynamically based on `inputs.insights_price_per_or` rather than using hardcoded values from the backend. This ensures consistency when tier prices are adjusted.
+
+Key calculations in `ROISummary.jsx` and `ResultsDisplay.jsx`:
+```javascript
+const annualCost = insightsPrice * orCount
+const year1TotalCost = annualCost + implementationCost
+const netBenefit = scenario.annual_benefit - year1TotalCost
+const roiPercent = (netBenefit / year1TotalCost) * 100
+```
+
+### "How the Calculation Works" Section
+Expandable section explaining ROI methodology with:
+- **Primary Drivers**: Unlocked Capacity Revenue, Cancellation Protection
+- **Secondary Drivers**: Overtime Savings, Reporting Cost Savings
+- **Key Assumptions table**: Fill rates, capture rates, benefit retention
+- **Tier Capture Rates table**: Why value differs by product tier (Insights captures 45% of cancellation value vs Day-of Boards 95%)
+
+Files: `HowItWorks.jsx`, `data/tooltips.js` (CALCULATION_EXPLANATION object)
+
+### Mobile Responsiveness
+- Tables scroll horizontally on small screens
+- Tooltips repositioned for mobile viewports
+- Floating chat button (FAB) with full-screen modal on mobile
+- Responsive grid layouts
+
+Files: `App.css`, `ChatPanel.jsx`
+
+### Tiered Product Comparison
 Three product tiers with ROI calculated for each:
 - **Insights Only** ($7,500/OR) - Base analytics & governance
 - **Insights + OR-Dashboard** ($12,000/OR) - Adds surgical safety, compliance documentation
@@ -119,26 +149,35 @@ Each tier has additional value drivers:
 
 Files: `calculator.py`, `schemas.py`, `TieredComparison.jsx`
 
-### PDF Export (NEW)
+### PDF Export
 Two export formats accessible via Export button:
 - **Board Summary**: 1-page executive view with hero ROI, value drivers, assumptions
 - **Full Report**: Detailed multi-page with benchmarks, tier comparison, sources
 
 Features:
 - LiveData logo branding
-- Tier-specific highlighting
+- Tier-specific highlighting (shows single column when Insights Only selected)
 - Print-optimized CSS
+- Contract value removed from hero section, kept in Product Tier table
 - Dynamic assumptions display
 
 Files: `ExportModal.jsx`, `ExportView.jsx`, `App.css` (print styles)
 
-### ROI Summary Hero Card (NEW)
+### ROI Summary Hero Card
 Top-level summary showing:
 - Year 1 Net Benefit, ROI %, Payback, Lifetime Value
 - Annual benefit/cost context
 - **Scenario assumptions** (Block Util, Cancellations, Time to Value)
 
 Files: `ROISummary.jsx`, `App.jsx`
+
+### Admin Dashboard
+Usage and cost tracking at `/admin`:
+- Session counts and API call metrics
+- Token usage tracking for /analyze endpoint
+- Cost estimates based on Claude model pricing
+
+Files: `admin.py`, `database.py`
 
 ### Year 1 Implementation Cost
 - Input field for one-time implementation costs (IT, training, consulting)
