@@ -2,7 +2,7 @@ export const TOOLTIPS = {
   // Input field tooltips
   or_count: "Total number of operating rooms included in this analysis.",
   block_utilization_pct: "Percentage of allocated block time actually used for surgery. Industry benchmark: 75-80%. Source: Surgical Directions, Impact Advisors.",
-  cancellation_rate_pct: "Percentage of scheduled cases cancelled. Industry benchmark: <5%. Source: OR Manager, IISE.",
+  cancellation_rate_pct: "Percentage of scheduled cases cancelled. National average: 7-12%. Best-in-class: <5%. Sources: IISE 2022, Penn 2013, Academic Center Analysis 2023.",
   fcots_pct: "Percentage of first cases starting on time. Industry benchmark: 90%. Source: Plante Moran, OR Benchmark Collaborative.",
   median_turnover_minutes: "Median time between cases in the same OR. Industry benchmark: 20-25 min. Source: LeanTaaS, AORN.",
   prime_time_utilization_pct: "Percentage of prime time hours used for surgery. Industry benchmark: 75-85%. Source: Surgical Directions.",
@@ -71,14 +71,17 @@ export const BENCHMARK_SOURCES = {
     target: "75-80%",
     sources: [
       { name: "Surgical Directions", year: 2017, detail: "Industry benchmark for Pareto efficiency", url: "https://www.surgicaldirections.com/insights/whitepaper/2017/10/03/whats-the-capacity-of-my-or-how-can-i-maximize-block-utilization/" },
-      { name: "Impact Advisors", year: 2025, detail: "Primary hour utilization benchmark", url: "https://www.impact-advisors.com/article/surgical-block-utilization/" }
+      { name: "Impact Advisors", year: 2025, detail: "Primary hour utilization benchmark", url: "https://www.impact-advisors.com/article/surgical-block-utilization/" },
+      { name: "Lean Six Sigma QI Program", year: 2014, detail: "+6pp over 3 years (68%→74%); 9% case increase", url: "https://www.sciencedirect.com/science/article/abs/pii/S0002961014006461" },
+      { name: "MedStar Health", year: 2023, detail: "+8.7pp improvement (51.5%→60.2%)", url: "https://www.medstarhealth.org/innovation-and-research/medstar-institute-for-innovation/business-innovation-lab/inventor-services/available-technologies/or-block-tool" }
     ]
   },
   fcots: {
     target: "90%",
     sources: [
       { name: "Plante Moran", year: 2023, detail: "High-performing organizations achieve 90%+", url: "https://www.plantemoran.com/explore-our-thinking/insight/2023/01/first-case-ontime-a-proven-strategy-to-improve-your-or-efficiency" },
-      { name: "OR Benchmark Collaborative", year: 2012, detail: "90th percentile median: 88.3%", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9448658/" }
+      { name: "OR Benchmark Collaborative", year: 2012, detail: "90th percentile median: 88.3%", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9448658/" },
+      { name: "MetroHealth First Case Delay Study", year: 2019, detail: "45% on-time; median 12-min delay per late case; $312K annual idle labor cost", url: "https://www.sciencedirect.com/science/article/abs/pii/S000296101930947X" }
     ]
   },
   turnover: {
@@ -89,10 +92,11 @@ export const BENCHMARK_SOURCES = {
     ]
   },
   cancellation_rate: {
-    target: "<5%",
+    target: "<5% best-in-class (national average 7-12%)",
     sources: [
       { name: "IISE Six Sigma Study", year: 2022, detail: "National benchmark 7-8%", url: "https://www.iise.org/SHS/Details.aspx?id=18724" },
-      { name: "Macario/Anesthesiology", year: 2006, detail: "<5% best-in-class, 5-10% average", url: "https://enhancehc.com/wp-content/uploads/2018/12/OR-Efficiency-and-Throughput-Presentation.pdf" }
+      { name: "Penn Elective Case Cancellation Study", year: 2013, detail: "7.5% general OR; 59.2% preventable", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3839960/" },
+      { name: "Academic Center Cancellation Analysis", year: 2023, detail: "12% across 34,561 cases at large US academic center", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9914780/" }
     ]
   },
   revenue_per_case: {
