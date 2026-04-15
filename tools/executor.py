@@ -191,49 +191,50 @@ def _get_benchmark(tool_input: dict) -> dict:
     metric = tool_input.get("metric", "")
 
     benchmarks_map = {
-        "or_cost_per_minute": {
+        "or_cost": {
             "metric": "OR Cost per Minute",
             "low": BENCHMARKS["or_cost_per_minute"]["low"],
             "high": BENCHMARKS["or_cost_per_minute"]["high"],
-            "source": BENCHMARKS["or_cost_per_minute"]["source"],
+            "sources": BENCHMARKS["or_cost_per_minute"]["sources"],
             "interpretation": "Lower values are typical for community hospitals; higher values for academic medical centers with complex cases."
         },
         "revenue_per_case": {
             "metric": "Revenue per Case",
             "low": BENCHMARKS["revenue_per_case"]["low"],
             "high": BENCHMARKS["revenue_per_case"]["high"],
-            "source": BENCHMARKS["revenue_per_case"]["source"],
-            "interpretation": "Varies significantly by case mix and payer mix. Contribution margin is often 30-40% of revenue."
+            "sources": BENCHMARKS["revenue_per_case"]["sources"],
+            "interpretation": "Varies significantly by specialty ($1,634 ophthalmology to $6,419 orthopedics) and payer mix."
         },
         "block_utilization": {
             "metric": "Block Utilization",
             "target": "75-85%",
-            "source": "Industry best practice",
-            "interpretation": "Below 70% indicates significant opportunity. Above 85% may cause access issues."
+            "typical_range": "50-65%",
+            "sources": BENCHMARKS["block_utilization_evidence"]["sources"],
+            "interpretation": "Below 70% indicates significant opportunity. Above 85% may cause access issues. Published QI programs show +6-9pp improvements are achievable."
         },
         "prime_time_utilization": {
             "metric": "Prime Time Utilization",
             "target": f"{int(BENCHMARKS['prime_time_utilization_target']['value']*100)}%",
-            "source": BENCHMARKS["prime_time_utilization_target"]["source"],
+            "sources": BENCHMARKS["prime_time_utilization_target"]["sources"],
             "interpretation": "Measures actual surgical time vs available prime time. Best-in-class achieve 85%+."
         },
         "fcots": {
             "metric": "First Case On-Time Start",
             "target": f"{int(BENCHMARKS['fcots_target']['value']*100)}%",
-            "source": BENCHMARKS["fcots_target"]["source"],
-            "interpretation": "Late first cases create cascading delays. 90%+ FCOTS is achievable with process discipline."
+            "sources": BENCHMARKS["fcots_target"]["sources"],
+            "interpretation": "Late first cases create cascading delays. MetroHealth 2019 found 55% of first cases delayed with median 12-min delay, costing $312K/year in idle labor."
         },
         "turnover_time": {
             "metric": "Median Turnover Time",
             "target": f"{BENCHMARKS['turnover_target_minutes']['value']} minutes",
-            "source": BENCHMARKS["turnover_target_minutes"]["source"],
+            "sources": BENCHMARKS["turnover_target_minutes"]["sources"],
             "interpretation": "Time from wheels out to wheels in. 25-30 min is achievable for most case types."
         },
         "cancellation_rate": {
             "metric": "Same-Day Cancellation Rate",
-            "target": f"{int(BENCHMARKS['cancellation_rate_target']['value']*100)}%",
-            "source": BENCHMARKS["cancellation_rate_target"]["source"],
-            "interpretation": "Each cancellation wastes OR time and loses revenue. Many are preventable with better processes."
+            "target": f"<{int(BENCHMARKS['cancellation_rate_target']['value']*100)}% best-in-class (national average 7-12%)",
+            "sources": BENCHMARKS["cancellation_rate_target"]["sources"],
+            "interpretation": "Penn 2013 found 59.2% of cancellations are preventable. Each cancellation wastes OR time and loses revenue."
         },
     }
 
@@ -251,19 +252,22 @@ def _explain_assumption(tool_input: dict) -> dict:
         "released_block_fill_rate": {
             "assumption": "Released Block Fill Rate",
             "value": f"{int(ASSUMPTIONS['released_block_fill_rate']*100)}%",
-            "explanation": "When block utilization improves, not all 'unlocked' time gets filled with new cases. Only 15% of freed capacity typically converts to actual new cases due to scheduling friction, slot size constraints, surgeon availability, and demand variability. This is a conservative estimate.",
-            "why_conservative": "Many ROI calculators assume 100% of freed time becomes revenue. Our 15% rate reflects real-world operational constraints."
+            "explanation": "When block utilization improves, not all 'unlocked' time gets filled with new cases. Only 15% of freed capacity typically converts to actual new cases due to scheduling friction, slot size constraints, surgeon availability, and demand variability.",
+            "evidence": "A peer-reviewed Lean Six Sigma QI program (American Journal of Surgery, 2014) achieving +6pp block utilization improvement reported a 9% case volume increase. Back-calculating with partial attribution to block utilization implies fill rates of 14-28%. Our 15% sits at the low end — deliberately conservative for an analytics-only product without scheduling optimization capabilities.",
+            "why_conservative": "Many ROI calculators assume 50-100% of freed time becomes revenue. Our 15% rate reflects real-world operational constraints and sits at the low end of published evidence."
         },
         "overtime_capture_rate": {
             "assumption": "Overtime Capture Rate",
             "value": f"{int(ASSUMPTIONS['overtime_capture_rate']*100)}%",
             "explanation": "Time saved from FCOTS and turnover improvements rarely translates to actual overtime reduction. Most time savings just mean finishing earlier within the scheduled block, not eliminating paid overtime. Only about 10% of saved minutes actually reduce OT costs.",
-            "why_conservative": "Reality check: days ending earlier within scheduled time isn't the same as reducing overtime labor costs."
+            "evidence": "No published benchmark exists for this specific conversion factor. MetroHealth 2019 data shows $79K nursing overtime out of $390K total delay costs (~20%), but our 10% accounts for the gap between time saved and actual OT labor cost reduction.",
+            "why_conservative": "Conservative estimate — no published benchmark. Reality check: days ending earlier within scheduled time isn't the same as reducing overtime labor costs."
         },
         "block_utilization_impact": {
             "assumption": "Block Utilization as Primary Driver",
             "explanation": "Block utilization improvement is the PRIMARY value driver because retrospective analytics enable governance conversations. When leaders can see exactly which blocks are underutilized, they can have data-driven conversations about block reallocation. This unlocks capacity without adding ORs. IMPORTANT: If OR utilization is already high but block utilization is low, this indicates the facility is already good at backfilling unused block time with add-on cases. In this scenario, the ROI from unlocking MORE capacity is discounted because the facility can't absorb much more volume - they're already filling available time.",
             "mechanism": "Visibility -> Governance -> Block reallocation -> Unlocked capacity -> New cases",
+            "evidence": "A Lean Six Sigma QI program (American Journal of Surgery, 2014) improved block utilization from 68% to 74% (+6pp) over 3 years with 9% case volume increase. MedStar Health improved from 51.5% to 60.2% (+8.7pp) across their system using a block utilization analytics tool. Our scenarios assume 2-6pp improvement — deliberately conservative compared to published results.",
             "edge_case": "High OR util + Low block util = ROI discount applied (already backfilling well)"
         },
         "utilization_gap_discount": {
@@ -271,17 +275,21 @@ def _explain_assumption(tool_input: dict) -> dict:
             "explanation": "When OR utilization is significantly higher than block utilization (e.g., 75% OR util vs 55% block util), this indicates the facility is already excellent at backfilling unused block time with add-on and urgent cases. In this scenario, improving block utilization won't generate as much new case revenue because the ORs are already being used - just not by the block owners. The ROI calculator applies a discount (30-70% of normal fill rate) to account for this.",
             "how_it_works": "The discount scales based on the gap: a 15+ point gap between OR util and block util triggers the discount. At 80% OR util with 55% block util (25-point gap), fill rate is discounted by ~50%. At 90% OR util, the discount can reach 70%.",
             "value_proposition_shifts": "For these facilities, the primary value of Insights shifts from 'add more cases' to: (1) Fairer block allocation based on actual utilization data, (2) Better governance and surgeon accountability, (3) Reduced friction in block committee decisions, (4) Visibility into which surgeons are underusing their blocks so time can be reallocated.",
-            "example": "A facility with 55% block util but 80% OR util is already filling ~25 percentage points of time through add-ons. Improving block util to 60% won't add 5% more cases - that time is already being used. The value is in WHO gets to use that time (block governance) not WHETHER it gets used."
+            "example": "A facility with 55% block util but 80% OR util is already filling ~25 percentage points of time through add-ons. Improving block util to 60% won't add 5% more cases - that time is already being used. The value is in WHO gets to use that time (block governance) not WHETHER it gets used.",
+            "evidence": "This is custom scaling logic without published methodology. The discount range (30-70%) is a conservative heuristic designed to prevent over-promising for facilities that are already effectively backfilling."
         },
         "cancellation_impact": {
             "assumption": "Cancellation Reduction",
-            "explanation": "Cancellation reduction is the SECONDARY driver. Analytics reveal patterns in preventable cancellations (patient no-shows, incomplete workups, equipment issues). Once visible, processes can be improved. Each avoided cancellation protects scheduled revenue.",
-            "mechanism": "Pattern visibility -> Root cause analysis -> Process improvement -> Fewer cancellations"
+            "explanation": "Cancellation reduction is the SECONDARY driver. Analytics reveal patterns in preventable cancellations. Once visible, processes can be improved. Each avoided cancellation protects scheduled revenue.",
+            "mechanism": "Pattern visibility -> Root cause analysis -> Process improvement -> Fewer cancellations",
+            "evidence": "Penn 2013 (4,261 elective cases) found 7.5% general OR cancellation rate with 59.2% preventable — primarily inadequate preoperative preparation (29.4%) and scheduling issues (20.2%). A 2023 analysis of 34,561 cases at a large US academic center found a 12% cancellation rate. National benchmark is 7-8% (IISE 2022).",
+            "preventability": "59.2% of cancellations are preventable (Penn 2013). Our Insights tier captures 45% of cancellation value (shows patterns), while Day-of Boards captures 95% through PreOp Board readiness checks — aligning with the preventable fraction."
         },
         "fcots_impact": {
             "assumption": "FCOTS Improvement",
-            "explanation": "First Case On-Time Start improvements contribute to overtime savings, not direct revenue. Late starts cascade through the day, but fixing them primarily helps finish on time rather than adding cases. Analytics help identify delay causes.",
-            "impact_type": "Secondary - overtime savings only"
+            "explanation": "First Case On-Time Start improvements contribute to overtime savings, not direct revenue. Late starts cascade through the day, but fixing them primarily helps finish on time rather than adding cases.",
+            "impact_type": "Secondary - overtime savings only",
+            "evidence": "MetroHealth 2019 found 55% of 3,604 first cases were delayed with median 12-min delay (IQR 6-24 min), resulting in $312K annual idle labor and $79K nursing overtime. Yale-New Haven 2020 achieved +15pp FCOTS improvement (62% to 77%), saving $4,023/week ($209K/year). Our calculator uses the 12-min median delay figure to estimate time savings per additional on-time case."
         },
         "turnover_impact": {
             "assumption": "Turnover Time Improvement",
