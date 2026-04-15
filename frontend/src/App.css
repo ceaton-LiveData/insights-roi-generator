@@ -1262,6 +1262,77 @@ body {
   border-bottom: none;
 }
 
+/* Evidence blocks on driver cards */
+.evidence-block {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(59, 130, 246, 0.05);
+  border-left: 3px solid #3b82f6;
+  border-radius: 0 4px 4px 0;
+  font-size: 0.85rem;
+}
+
+.evidence-block ul {
+  margin: 0.5rem 0 0 0;
+  padding-left: 1.25rem;
+}
+
+.evidence-block li {
+  margin-bottom: 0.35rem;
+  line-height: 1.4;
+}
+
+.evidence-block a {
+  color: #3b82f6;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.evidence-block a:hover {
+  text-decoration: underline;
+}
+
+/* Edge case cards */
+.edge-cases-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.edge-case-card {
+  padding: 1rem;
+  background: rgba(245, 158, 11, 0.05);
+  border-left: 3px solid #f59e0b;
+  border-radius: 0 4px 4px 0;
+}
+
+.edge-case-card h4 {
+  margin: 0 0 0.5rem 0;
+  color: #92400e;
+}
+
+.edge-case-rationale {
+  font-size: 0.85rem;
+  color: #6b7280;
+  font-style: italic;
+}
+
+/* Evidence column in assumptions table */
+.evidence-cell {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+/* Evidence context paragraph in scenario methodology */
+.evidence-context {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(59, 130, 246, 0.05);
+  border-left: 3px solid #3b82f6;
+  border-radius: 0 4px 4px 0;
+  font-size: 0.9rem;
+}
+
 /* Tables */
 .assumptions-table,
 .benchmarks-table {
