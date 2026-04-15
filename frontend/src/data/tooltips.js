@@ -109,44 +109,122 @@ export const BENCHMARK_SOURCES = {
 };
 
 export const CALCULATION_EXPLANATION = {
-  overview: "This calculator estimates ROI based on two primary value drivers that retrospective analytics can influence through governance and process improvement. The results shown reflect the Insights-only tier; higher tiers capture more value through real-time tools.",
+  overview: "This calculator estimates ROI using conservative, evidence-based assumptions. Primary value comes from block utilization governance and cancellation reduction. All improvement assumptions are deliberately conservative — published studies show significantly larger gains are achievable. Where no published benchmark exists, we label the assumption honestly.",
 
   primary_drivers: [
     {
       name: "Unlocked Capacity Revenue",
-      explanation: "When block utilization improves through better governance (surgeon scorecards, block committee decisions), previously unused time becomes available. We assume only 15% of this unlocked time actually gets filled with new cases due to scheduling friction, demand constraints, and slot size limitations. This value is fully captured by Insights (governance-driven).",
-      formula: "Hours Unlocked × 15% Fill Rate ÷ 1.5 hr/case × Revenue per Case"
+      explanation: "When block utilization improves through better governance (surgeon scorecards, block committee decisions), previously unused time becomes available. We apply a conservative 15% fill rate — only a small fraction of unlocked time actually converts to new cases due to scheduling friction, demand constraints, and slot size limitations. If your facility already has high OR utilization but low block utilization, we apply an additional discount (the facility is already backfilling effectively).",
+      formula: "Hours Unlocked × 15% Fill Rate × Utilization Gap Discount ÷ 1.5 hr/case × Revenue per Case",
+      evidence: [
+        { study: "Lean Six Sigma QI Program", year: 2014, finding: "Block utilization improved +6pp (68%→74%) over 3 years with 9% case volume increase", url: "https://www.sciencedirect.com/science/article/abs/pii/S0002961014006461" },
+        { study: "MedStar Health", year: 2023, finding: "Block utilization improved +8.7pp (51.5%→60.2%) across system hospitals", url: "https://www.medstarhealth.org/innovation-and-research/medstar-institute-for-innovation/business-innovation-lab/inventor-services/available-technologies/or-block-tool" }
+      ]
     },
     {
       name: "Cancellation Protection",
-      explanation: "Retrospective analytics reveal cancellation patterns (causes, timing, services). This enables process improvements that prevent cancellations before they happen. We reduce BY a percentage of your current rate (e.g., 25% reduction of an 8% rate = 6%), with a 2% floor representing best-in-class performance. Insights captures 45% of potential value (shows patterns but can't prevent same-day cancellations). Day-of Boards captures 95% through PreOp Board readiness checks.",
-      formula: "Cancellations Avoided × Revenue per Case × 45% Insights Capture"
+      explanation: "Retrospective analytics reveal cancellation patterns (causes, timing, services). This enables process improvements that prevent cancellations. We reduce BY a percentage of your current rate (e.g., 25% reduction of an 8% rate = 6%), with a 2% floor representing best-in-class. Insights captures 45% of potential value (shows patterns but can't prevent same-day cancellations). Day-of Boards captures 95% through PreOp Board readiness checks.",
+      formula: "Cancellations Avoided × Revenue per Case × Tier Capture Rate",
+      evidence: [
+        { study: "Penn Elective Case Cancellation Study", year: 2013, finding: "7.5% general OR cancellation rate; 59.2% preventable (inadequate prep 29.4%, scheduling 20.2%)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3839960/" },
+        { study: "Academic Center Cancellation Analysis", year: 2023, finding: "12% cancellation rate across 34,561 cases at a large US academic center", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9914780/" }
+      ]
     }
   ],
 
   secondary_drivers: [
     {
-      name: "Overtime Savings",
-      explanation: "Modest improvements in FCOTS and turnover help the day finish closer to on-time. Only 10% of time saved translates to actual overtime cost reduction. Additionally, Insights captures only 40% of this value (enables accountability but limited real-time impact). Day-of Boards captures 85-90% through Schedule Board coordination.",
-      formula: "Minutes Saved × OR Cost/Min × 10% Overtime Capture × 40% Insights Capture"
+      name: "Overtime Savings (FCOTS + Turnover)",
+      explanation: "FCOTS and turnover improvements help the day finish closer to on-time. Each additional first case starting on time saves approximately 12 minutes of delay (MetroHealth 2019 published median). Turnover reductions save time between cases. However, only 10% of total time saved translates to actual overtime cost reduction — most savings just mean finishing earlier within the scheduled block. Additionally, Insights captures only 40% of this value (enables accountability but limited real-time impact).",
+      formula: "(Additional On-Time Cases × 12 min + Turnover Savings) × OR Cost/Min × 10% OT Capture × Tier Capture Rate",
+      evidence: [
+        { study: "MetroHealth First Case Delay Study", year: 2019, finding: "55% of 3,604 first cases delayed; median 12-min delay; $312K annual idle labor + $79K nursing overtime", url: "https://www.sciencedirect.com/science/article/abs/pii/S000296101930947X" },
+        { study: "Yale-New Haven FCOTS QI Study", year: 2020, finding: "+15pp FCOTS improvement (62%→77%); $4,023/week savings ($209K/year)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7339335/" }
+      ]
     },
     {
       name: "Reporting Cost Savings",
       explanation: "Insights automates data collection and report generation, reducing the time staff spend on manual reporting. We assume 50% of reporting hours are captured (some manual work will always remain). This value is fully captured by Insights.",
-      formula: "Weekly Reporting Hours × 52 weeks × Hourly Cost × 50%"
+      formula: "Weekly Reporting Hours × 52 weeks × Hourly Cost × 50%",
+      evidence: []
     }
   ],
 
-  key_assumptions: [
-    { name: "Released Block Fill Rate", value: "15%", rationale: "Conservative estimate accounting for scheduling friction, demand variability, and slot constraints" },
-    { name: "Overtime Capture Rate", value: "10%", rationale: "Very conservative - most time savings don't reduce actual paid overtime" },
-    { name: "Reporting Capture Rate", value: "50%", rationale: "Insights automates much but not all manual reporting work" },
-    { name: "Benefit Retention (Years 2+)", value: "80%", rationale: "Some regression expected, but data-driven governance sustains most gains" },
-    { name: "Average Case Duration", value: "1.5 hours", rationale: "Blended average across surgical specialties" },
-    { name: "Prime Time Hours", value: "8 hours/OR/day", rationale: "Standard staffed hours" }
+  tier_additional_value: [
+    {
+      name: "Data Accuracy (OR-Dashboard)",
+      explanation: "The OR-Dashboard's nurse clicker captures surgical timestamps directly, replacing manual data entry from EHR systems. This saves approximately 0.5 hours per OR per week of staff time spent on data reconciliation and manual timestamp entry.",
+      formula: "OR Count × 0.5 hrs/week × 52 weeks × $50/hr × 80% capture rate"
+    },
+    {
+      name: "Compliance Documentation (OR-Dashboard)",
+      explanation: "Active Time Out ensures surgical safety checklist compliance with real-time documentation. Value combines two benefits: time savings from automated compliance logging (~$5/case) and risk mitigation from improved checklist compliance (~$10/case). The default $15/case is adjustable based on your facility's documentation burden.",
+      formula: "Annual Cases × $15/case × 75% capture rate"
+    }
   ],
 
-  // New section: Why value differs by tier
+  edge_case_handling: {
+    title: "When We Reduce Projections",
+    description: "The calculator automatically scales down projections when your current metrics indicate less room for improvement. This prevents over-promising.",
+    rules: [
+      {
+        name: "Utilization Gap Discount",
+        trigger: "OR utilization is 15+ points higher than block utilization (e.g., 80% OR util vs 55% block util)",
+        effect: "Fill rate discounted by 30-70%. Value shifts from 'add cases' to 'governance and fair allocation'.",
+        rationale: "Your facility is already effectively backfilling unused block time with add-on cases. Improving block utilization won't generate as much new case revenue — the ORs are already being used, just not by block owners."
+      },
+      {
+        name: "Diminishing Returns at High Block Utilization",
+        trigger: "Current block utilization above 75%",
+        effect: "Improvement reduced by 50%. Hard cap at 85% (access issues above this level).",
+        rationale: "As utilization approaches the ceiling, each additional percentage point is harder to achieve and risks creating scheduling bottlenecks."
+      },
+      {
+        name: "Near-Target FCOTS Scaling",
+        trigger: "Current FCOTS within 10pp of 90% target",
+        effect: "Within 10pp: improvement reduced 50%. Within 5pp: reduced 75%. At 90%+: no improvement projected.",
+        rationale: "Facilities already near best-in-class have less room and less need for improvement."
+      },
+      {
+        name: "Near-Target Turnover Scaling",
+        trigger: "Current turnover within 10 min of 25-min benchmark",
+        effect: "Same scaling as FCOTS — reduced proportionally as you approach the target.",
+        rationale: "Same logic as FCOTS — diminishing returns near best-in-class performance."
+      },
+      {
+        name: "Cancellation Rate Extremes",
+        trigger: "Current rate below 4% or above 15%",
+        effect: "Below 4%: improvement scaled by 50% (very little room). Above 15%: scaled by 70% (systemic issues need more than analytics).",
+        rationale: "Very low rates have minimal room for improvement. Very high rates indicate deep systemic issues that analytics alone won't fully resolve."
+      }
+    ]
+  },
+
+  key_assumptions: [
+    { name: "Released Block Fill Rate", value: "15%", rationale: "Low end of plausible range for analytics-only product", evidence: "Published QI programs imply 14-28% fill rates (Lean Six Sigma, American Journal of Surgery 2014)" },
+    { name: "FCOTS Delay per Late Case", value: "12 min", rationale: "Median delay duration used in overtime calculation", evidence: "MetroHealth 2019: median 12 min (IQR 6-24 min), 3,604 first cases" },
+    { name: "Overtime Capture Rate", value: "10%", rationale: "Most time savings don't reduce paid overtime", evidence: "Conservative estimate — no published benchmark" },
+    { name: "Reporting Capture Rate", value: "50%", rationale: "Won't eliminate all manual reporting work", evidence: "Conservative estimate" },
+    { name: "Benefit Retention (Years 2+)", value: "80%", rationale: "Data-driven governance sustains most gains", evidence: "Conservative estimate — no published benchmark" },
+    { name: "Avg Case Duration", value: "1.5 hours", rationale: "Blended average across surgical specialties", evidence: "Conservative estimate" },
+    { name: "Cancellation Floor", value: "2%", rationale: "Best-in-class minimum cancellation rate", evidence: "Penn 2013: <5% best-in-class" },
+    { name: "Block Util Ceiling", value: "85%", rationale: "Access issues above this level", evidence: "Industry consensus (Surgical Directions 2017)" },
+    { name: "FCOTS Target", value: "90%", rationale: "Best-in-class performance benchmark", evidence: "Plante Moran 2023" },
+    { name: "Turnover Target", value: "25 min", rationale: "Best performers benchmark", evidence: "31-Hospital Study 2016, Plante Moran 2019" }
+  ],
+
+  scenario_methodology: {
+    title: "Scenario Assumptions",
+    description: "Each scenario represents a different level of organizational adoption. All improvement assumptions are deliberately conservative — published studies demonstrate significantly larger gains.",
+    scenarios: [
+      { name: "Conservative", block_util: "2pp", cancellation: "15%", fcots: "1pp", turnover: "1 min", timeline: "12 months", adoption: "Minimal adoption, limited governance engagement" },
+      { name: "Realistic", block_util: "4pp", cancellation: "25%", fcots: "2pp", turnover: "2 min", timeline: "9 months", adoption: "Active governance meetings with regular scorecard reviews" },
+      { name: "Optimistic", block_util: "6pp", cancellation: "35%", fcots: "4pp", turnover: "3 min", timeline: "6 months", adoption: "Strong executive sponsorship, surgeon engagement" }
+    ],
+    evidence_context: "Published studies show significantly larger improvements: +6-9pp block utilization (Lean Six Sigma 2014, MedStar 2023), +10.7-15pp FCOTS (Morel & Gonzaga Gomez 2021, Yale-New Haven 2020). Our scenarios assume far less — our optimistic scenario (6pp block util) is at the low end of what published QI programs have achieved.",
+    cancellation_model: "Cancellation reduction uses a multiplicative model: we reduce BY a percentage of your current rate, not TO a fixed rate. For example, 25% reduction of an 8% rate yields 6% (not 8% - 25% = -17%). A floor of 2% prevents projecting below best-in-class."
+  },
+
   tier_capture_rates: {
     title: "Why Value Differs by Product Tier",
     description: "Each product tier captures different percentages of potential value based on its capabilities:",
@@ -189,7 +267,7 @@ export const CALCULATION_EXPLANATION = {
     ]
   },
 
-  what_this_tool_does: "LiveData Insights provides retrospective analytics with nightly data loads. It shows patterns and trends that enable governance conversations - surgeon scorecards, block committee decisions, cancellation root cause analysis. The tool does not intervene in real-time or automate scheduling. OR-Dashboard and Day-of Boards add real-time capabilities that capture more value.",
+  what_this_tool_does: "LiveData Insights provides retrospective analytics with nightly data loads. It shows patterns and trends that enable governance conversations — surgeon scorecards, block committee decisions, cancellation root cause analysis. The tool does not intervene in real-time or automate scheduling. OR-Dashboard and Day-of Boards add real-time capabilities that capture more value.",
 
-  what_drives_results: "Results require active engagement: regular scorecard reviews, block committee meetings, surgeon conversations backed by data. Improvements typically take 6-12 months as behavior change takes time."
+  what_drives_results: "Results require active engagement: regular scorecard reviews, block committee meetings, surgeon conversations backed by data. Improvements typically take 6-12 months as behavior change takes time. Published QI programs with strong organizational commitment achieve results at or above our optimistic scenario."
 };
