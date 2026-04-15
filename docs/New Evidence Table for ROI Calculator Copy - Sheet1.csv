@@ -1,0 +1,186 @@
+Metric,Benchmark,Source,Publication Year,Key Study Details,Comments 
+Cost per Minute,"$30–$100/min
+(Large academic institutions)
+
+
+$150 (New York University Langone Health)",Utilization of lean project management principles and health informatics to reduce operating room delays in a vascular surgery practice ,2022,"Scope: Implementation of Six Sigma and Lean Management initiatives to address preoperative delays.
+
+Setting: Academic vascular surgery service.
+
+Key Data Point: OR cost per minute estimated using additional references.","Study is specific to vascular surgery, but the OR cost reference reflects a general estimate"
+Cost per Minute,$62 with a range of $21–$133.2,A Quality Improvement Project to Improve First Case On-time Starts in the Pediatric Operating Room,2020,"Scope: Analyze causes of OR delays and implement interventions to improve efficiency.
+
+Setting: Yale–New Haven Children’s Hospital; academic pediatric hospital.
+
+Key Data Point: OR cost per minute referenced from another study; authors mention that it falls within widely accepted range.",
+Cost per Minute,"$15-50
+
+$36 (Study on California Hospitals)",Increasing Operating Room Efficiency Through Decreased Turnover Times,2024,"Scope: Assess whether structured TeamSTEPPS preoperative briefs reduce turnover times (TOTs).
+
+Setting: Six-suite OR at a small military hospital in the Southeast.
+
+Key Data Point: OR cost per minute referenced from another study.",
+Cost per Minute,$38.21 - 43.40,Surgical Services Throughput Benchmarking Study Guidebook,2022,"Scope: Compare surgery department KPIs across organizations to identify benchmarks.
+
+Setting: 59 surgical departments; grouped into:
+Ambulatory surgery centers (ASC) – 19 respondents
+<10,000 annual case volumes – 17 respondents
+10,000 annual case volumes – 23 respondents
+
+Key Data Point: OR utilization, throughput, and other KPIs compared across cohorts.
+
+Reference: Vizient is a member-driven healthcare performance improvement company.","Includes ASC data, which we’re generally excluding, but also analyzes input from larger surgical departments, so I thought it may still be useful"
+Cancellations,6.2%,Block room implementation for regional anesthesia: a quality improvement and predictive modeling study on operating room efficiency in a tertiary orthopedic center,2025,"Scope: Evaluate the effect of a dedicated block room on OR efficiency, patient and staff satisfaction, and predictive modeling feasibility for OR delays.
+
+Setting: High-volume orthopedic hospital in India.
+
+Key Data Point: Baseline cancellation metrics before project implementation.",Specifically analyzing a tertiary orthopedic center. Could this impact comparability with general OR settings?
+Cancellations,"0.34% - 44.2%
+
+12%",An In-Depth Analysis of Providers and Services of Cancellation in Anesthesia Reveals a Complex Picture after Systemic Analysis,2023,"Scope: Analyze variability in OR case cancellations using EMR data.
+
+Setting: Large urban academic center; 199 OR operators; 34,561 cases from January–December 2018.
+
+Key Data Point: Observed hospital cancellation rate during the study period; also references external benchmarks for unexpected cancellations.",
+Cancellations,7.5%,Dynamics of Elective Case Cancellation for Inpatient and Outpatient in an Academic Center,2013,"Scope: Compare cancellation patterns between general OR and ambulatory surgical center.
+
+Setting: General OR and ASC, Hospital of the University of Pennsylvania; 4,261 elective cases (2,751 general OR, 1,510 ambulatory).
+
+Key Data Point: For our purposes, only the general OR cancellation rate was used (7.5%). The study reported a 6.6% overall cancellation rate (general OR and ASC). It also referenced a literature range of 0.21%–26%.","Realized later this study is from 2013, so it may be somewhat outdated. Kept it because it still seems aligned with other studies and might be relevant. Need to double-check how often it’s cited in newer papers."
+Cancellations,18%,Global prevalence and reasons for case cancellation on the intended day of surgery: A systematic review and meta-analysis,2020,"Scope: Provide evidence on the global prevalence and determinants of same-day case cancellations.
+
+Setting: Systematic review across PubMed/MEDLINE, ScienceDirect, and LILACS; 33 studies included, 306,635 participants (from 1,207 initially identified articles).
+
+Key Data Point: Global prevalence of case cancellations on the intended day of surgery.",Only cancellations on the intended day of surgery. Could this impact the analysis compared to studies that include overall cancellations?
+Cancellations,10.4%,The Cost of Last-Minute Cancellation,2025,"Scope: Determine if cancellations within one week are more costly and whether lack of medical clearance is a common cause.
+
+Setting: One surgery center at UPMC East, Pittsburgh, PA; 1,684 scheduled surgeries between Jan 1, 2022, and Dec 31, 2023.
+
+Key Data Point: Observed rates used to estimate revenue loss from unused time slots. Mentions that cancellation rates in literature vary widely (5%–30%); ",
+FCOTS,62%–75%,A Quality Improvement Project to Improve First Case On-time Starts in the Pediatric Operating Room,2020,"Scope: Analyze causes of OR delays and implement interventions to improve first-case on-time starts (FCOTS).
+
+Setting: Yale–New Haven Children’s Hospital; academic pediatric hospital.
+
+Key Data Point: Project target: increase FCOTS from 62% to 75% over 52 weeks.",Specifically analyzing a Pediatric Operating Room. Could this impact comparability with general OR settings?
+FCOTS,42%,Block room implementation for regional anesthesia: a quality improvement and predictive modeling study on operating room efficiency in a tertiary orthopedic center,2025,"Scope: Evaluate effect of a dedicated block room on OR efficiency, patient and staff satisfaction, and predictive modeling feasibility for OR delays.
+
+Setting: High-volume orthopedic hospital in India.
+
+Key Data Point: Initial FCOTS metric used; post-implementation range 42%–68%.",Specifically analyzing a tertiary orthopedic center. Could this impact comparability with general OR settings?
+FCOTS,88%,Operating Room First Case On-Time Star Improvement Through Physician Behavioral Modification Aimed at Physician Arrival Times (Theses and graduate research San Jose State University) ,2024," Scope: Improve first-case on-time starts by addressing surgeon tardiness, the main contributor to delays.
+
+Setting: Acute care hospital Memorial Hospital of Gardena.
+
+Key Data Point: Average FCOTS estimated using external sources.","The referenced source is older (2014), but since the current study is more recent and still cites it, it may still be useful."
+FCOTS,83.3%,Improving On-Time First Case Starts: An Integrative Review and Quality Improvement Project Plan,2021,"Scope: Increase first-case on-time starts in the OR.
+
+Setting: Large teaching hospital in South Florida.
+
+Key Data Point: National target for FCOTS is 83.3%.",
+FCOTS,45%,Enumerating the causes and burden of first case operating room delays,2019,"Scope: Identify frequency, causes, and estimated cost of first-case OR delays.
+
+Setting: MetroHealth Medical Center; large academic teaching institution with a Level I trauma center in Cleveland, Ohio. 3,604 first cases analyzed in 2018.
+
+Key Data Point: 45% of first cases started on time (article mentions that 55% of the cases delayed).",
+Turnover Time,32 minutes,Block room implementation for regional anesthesia: a quality improvement and predictive modeling study on operating room efficiency in a tertiary orthopedic center,2025,"Scope: Evaluate effect of a dedicated block room on OR efficiency and predictive modeling feasibility for delays.
+
+Setting: High-volume orthopedic hospital in India.
+
+Key Data Point: TOT pre- and post-implementation range: 32–25 minutes.",Specifically analyzing a tertiary orthopedic center. Could this impact comparability with general OR settings?
+Turnover Time,25 minutes,Increasing Operating Room Efficiency Through Decreased Turnover Times,2024,"Scope: Assess whether structured TeamSTEPPS preoperative briefs reduce turnover times.
+
+Setting: Six-suite OR at a small military hospital in the Southeast.
+
+Key Data Point: Desired TOT ≤25 minutes per case.
+
+Note: Benchmark reflects optimal TOT stablished for OR efficiency.",
+Turnover Time,75 minutes,Assessing operating room turnover time via the use of mobile application,2018,"Scope: Evaluate effectiveness of a mobile app co-developed with staff to track OR turnover times.
+
+Setting: Two OR units (GI-Lab: 1,782 observations; D-Core: 694 observations) at Greenville Memorial Hospital (GMH) in South Carolina.
+
+Key Data Point: 75-minute benchmark for D-Core based on GMH perioperative management standards.
+
+Note: Hospital-level TOT expectations were used as the benchmark. ",
+Turnover Time,70 - 117 min,Consecutive Surgeon and Anesthesia Team Improve Turnover Time in the Operating Room,2022,"Scope: Assess factors influencing TOT across different OR procedures and subspecialties.
+
+Setting: Retrospective review of 2,714 weekday cases (06:00–23:59) from July 2017–March 2018.
+
+Key Data Point: Mean TOT within same specialty = 70 min; between subspecialties = 117 min.",
+Turnover Time,"78-96 min
+
+66-110 min",Turnover Time Between Elective Operative Cases: Does the Witching Hour Exist for the Operating Room?,2022,"Scope: Evaluate impact of surgeon, anesthesiology, nursing assignments, and time of day on TOT.
+
+Setting: Single academic hospital; elective cases Monday–Friday, 07:00–23:59, July 1, 2017–March 31, 2018.
+
+Key Data Point:
+TOT for cases following procedures ending before 14:00 = 78 min
+TOT for cases following procedures ending after 14:00 = 96 min
+TOT with same surgeon = 66 min; with different surgeons = 110 min",
+Block Utilization,61.9%,Operating Room Utilization and Perioperative Process Flow ,?,"Scope: Assess OR case management, patient access, and utilization effectiveness; evaluate block scheduling efficiency.
+
+Setting: Premier Health System; detailed review of OR scheduling and case performance.
+
+Key Data Point: Overall OR utilization evaluated for process improvement.","It’s a bit concerning that no specific hospital/hospitals were identified, it appears to be an analysis of one or multiple Premier Inc. clients. However, Hartford Hospital cited it as a case example in a proposal to increase operating room capacity, which may support its credibility. Still a bit uncertain about it. 
+
+Link to the proposal: https://portal.ct.gov/-/media/OHS/ohca/CON_Completed/2017/17_32164_CON.pdf"
+Block Utilization,75%,Honor Health Surgery Block Scheduling Policy,2022,"Scope: Block scheduling policy.
+
+Setting: HonorHealth; nonprofit healthcare system serving Phoenix and Florence, Arizona.
+
+Key Data Point: Policy-defined block time utilization targets.","Since it was harder to find direct data on block utilization, I thought about using block scheduling policy benchmarks as a base. But I'm not sure if this would be valid. "
+Block Utilization,56%,Digital Transformation of Core OR Processes,2024,"Scope: Report on LeanTaaS client hospitals.
+
+Setting: Dignity Health; nonprofit network of 40+ acute care hospitals and 400+ care centers.
+
+Key Data Point: Reported block time utilization rates used as benchmarks.",
+Block Utilization,50-80%,Hendrik Health System Block Scheduling Policy ,2020,"Scope: Block scheduling policy.
+
+Setting: Hendrick Health System; leading not-for-profit healthcare system in Abilene, Texas, regional provider in Texas Midwest.
+
+Key Data Point: Range of options for modifying block scheduling.",Same rationale as for the first block scheduling policy
+Block Utilization,60-75%,Hanock Health BLOCK SCHEDULING RULES,2018,"Scope: Block scheduling policy and modification options (last revised 2020).
+
+Setting: Hancock Health; nonprofit East Central Indiana–based health network anchored by Hancock Regional Hospital.
+
+Key Data Point: Defined block scheduling guidelines.",Same rationale as for the first block scheduling policy
+Block Utilization,51.5% - 60.2%,Operating Room Block Utilization Calculator and Analytics Dashboard,~2018,"Scope: Provide range of block utilization rates across hospitals within the system (2017–2018).
+
+Setting: MedStar Health; largest not-for-profit academic healthcare system in Maryland and Washington, D.C., operating 10 hospitals and 300+ care locations.
+
+Key Data Point: Block utilization ranges for comparative analysis.",
+Utilization Rate,79.3%,Maximizing Efficiency: A Retrospective Study on Operating Room Utilization. ,2024,"Scope: Evaluate overall operating room (OR) utilization.
+
+Setting: Major metropolitan hospital in the United States; 2,172 surgical cases in Q1 2022.
+
+Key Data Point: Overall OR utilization rate during the analyzed period.","Does not specify what hospital it's about, only the hospital type"
+Utilization Rate,31% - 88%,Surgical Services Throughput Benchmarking Study Guidebook,2022,"Scope: Compare OR utilization rates and KPIs across multiple organizations.
+
+Setting: 59 surgical departments, grouped into three cohorts:
+Ambulatory surgery centers (ASC) – 19 respondents
+<10,000 annual case volumes (inpatient and outpatient) – 17 respondents
+10,000 annual case volumes (inpatient and outpatient) – 23 respondents
+
+Approach: Benchmarking study providing collaborative members with comparative data.
+
+Reference: Vizient is a member-driven healthcare performance improvement company; data can be used for cross-institutional benchmarking.",
+Revenue per Case,"$15,000",Average Revenue per Inpatient Admission,?,"Scope: Provide benchmark data for revenue per inpatient admission.
+
+Setting: Healthcare providers using MD Clarity, a cloud-based RCM platform.
+
+Key Data Point: Healthcare Financial Management Association national average revenue per inpatient admission mentioned in the article.","No publication date listed, but it references a credible source."
+Revenue per Case,"Mean inpatient net revenue per discharge ~ $17,578 
+
+Mean outpatient net revenue per discharge equivalent ~ $31,106","State Spending Growth Benchmarks and Hospital Revenue, Hospital Prices, and Premiums",2026,"Scope: Assess the link between spending growth benchmarks and spending outcomes
+
+Setting: Hospitals and counties in benchmarked states compared with non-implementing states (2015–2025).
+
+Key Data Point: Overall inpatient and outpatient revenue per discharge from Table 1, comparison against non-benchmark states.",
+Revenue per Case,"Net Patient Revenue per Adjusted Discharge
+
+Average:  $19,092 
+
+Median: $ 14,172 ",Hospital-level dataset (2024 only),2025,"Scope: Dataset produced by the Coverage, Cost, and Value team at NASHP in collaboration with Rice University’s Baker Institute for Public Policy
+
+Setting: Healthcare Cost Report Information System, 2018-2023 Compendium of U.S. Health Systems, and RAND 3.0 - RAND 5.1 supplemental data.
+
+Key Data Point: Average and Median for Net Patient Revenue per Adjusted Discharge Column",
