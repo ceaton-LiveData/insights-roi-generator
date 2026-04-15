@@ -327,8 +327,12 @@ def _calculate_single_scenario(
     fcots_improvement_pp = _calculate_fcots_scaling(
         inputs.fcots_pct, base_fcots_improvement_pp
     )
-    # Estimate: each PP of FCOTS improvement saves ~2 min per OR per day
-    fcots_minutes_saved_per_day = inputs.or_count * fcots_improvement_pp * 2
+    # Evidence-based: each first case made on-time saves the median delay time
+    # Source: MetroHealth 2019 - median 12-min delay per late first case (IQR 6-24 min)
+    # https://www.sciencedirect.com/science/article/abs/pii/S000296101930947X
+    annual_first_cases = inputs.or_count * inputs.or_days_per_year
+    additional_on_time_cases = annual_first_cases * (fcots_improvement_pp / 100)
+    fcots_minutes_saved_per_year = additional_on_time_cases * assumptions["fcots_median_delay_minutes"]
 
     # Turnover improvement - scaled based on current performance
     base_turnover_reduction = scenario["turnover_reduction_min"]
@@ -340,11 +344,11 @@ def _calculate_single_scenario(
         inputs.or_count * turnovers_per_or_per_day * turnover_reduction
     )
 
+    # Turnover is calculated per-day, so annualize it separately
+    turnover_minutes_saved_per_year = turnover_minutes_saved_per_day * inputs.or_days_per_year
+
     # Total time savings (but only a fraction actually reduces paid overtime)
-    total_minutes_saved_per_year = (
-        (fcots_minutes_saved_per_day + turnover_minutes_saved_per_day)
-        * inputs.or_days_per_year
-    )
+    total_minutes_saved_per_year = fcots_minutes_saved_per_year + turnover_minutes_saved_per_year
 
     overtime_savings = (
         total_minutes_saved_per_year
